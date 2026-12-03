@@ -55,6 +55,7 @@
   background: var(--sl-canvas);
   color: var(--sl-ink);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .sl-dialog-close:hover {
@@ -64,11 +65,11 @@
 
 .sl-dialog-options {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .sl-dialog-option {
-  padding: 16px;
+  padding: 14px 16px;
   border-radius: 18px;
   background: var(--sl-canvas);
   border: 1px solid var(--sl-border-strong);
@@ -76,6 +77,38 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 160ms var(--sl-ease),
+    background-color 160ms var(--sl-ease),
+    transform 160ms var(--sl-ease);
+}
+
+.sl-dialog-option[data-featured='true'] {
+  border-color: color-mix(in srgb, var(--sl-accent) 45%, var(--sl-border-strong));
+}
+
+.sl-dialog-option:hover {
+  border-color: var(--sl-accent);
+  background: var(--sl-accent-soft);
+  transform: translateY(-1px);
+}
+
+.sl-dialog-option:focus-visible {
+  outline: 2px solid var(--sl-accent);
+  outline-offset: 2px;
+}
+
+.sl-dialog-option-body {
+  min-width: 0;
+}
+
+.sl-dialog-option-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .sl-dialog-option-title {
@@ -83,9 +116,32 @@
   font-weight: 700;
 }
 
+.sl-dialog-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sl-accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .sl-dialog-option-meta {
+  margin-top: 2px;
   font-size: 13px;
   color: var(--sl-ink-soft);
+}
+
+.sl-dialog-option-action {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sl-card);
+  color: var(--sl-accent);
+  flex-shrink: 0;
 }
 
 .sl-dialog-note {
@@ -100,6 +156,7 @@
 
 .sl-dialog-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
 }

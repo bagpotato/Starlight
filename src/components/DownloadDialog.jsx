@@ -1,7 +1,40 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Copy, HardDriveDownload, Package, X } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
+import { Download, ExternalLink, HardDriveDownload, Package, ShieldCheck, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import './DownloadDialog.css';
+
+const RELEASE_TAG_URL = 'https://github.com/bagpotato/Starlight/releases/tag/v0.1.0';
+const RELEASE_BASE = 'https://github.com/bagpotato/Starlight/releases/download/v0.1.0';
+
+const DOWNLOAD_OPTIONS = [
+  {
+    id: 'msi',
+    title: 'Instalador Windows MSI (x64)',
+    badge: 'Recomendado',
+    file: 'Starlight-0.1.0-x64.msi',
+    detail: '5,1 MiB · Instalación por usuario sin administrador',
+    href: `${RELEASE_BASE}/Starlight-0.1.0-x64.msi`,
+    icon: ShieldCheck,
+  },
+  {
+    id: 'exe',
+    title: 'Instalador clásico (.exe)',
+    badge: null,
+    file: 'Starlight-0.1.0-setup.exe',
+    detail: '4,8 MiB · Asistente en %LOCALAPPDATA%\\Programs\\Starlight',
+    href: `${RELEASE_BASE}/Starlight-0.1.0-setup.exe`,
+    icon: HardDriveDownload,
+  },
+  {
+    id: 'zip',
+    title: 'Paquete portátil (.zip)',
+    badge: null,
+    file: 'starlight-0.1.0.zip',
+    detail: '5,3 MiB · Ejecutable, UI y 9 widgets integrados',
+    href: `${RELEASE_BASE}/starlight-0.1.0.zip`,
+    icon: Package,
+  },
+];
 
 /**
  * Native modal dialog following modern-web-guidance `light-dismiss-a-dialog`:
@@ -11,17 +44,11 @@ import './DownloadDialog.css';
 export function DownloadDialog({ open, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
-  const [copyStatus, setCopyStatus] = useState('idle');
-  const copiedTimerRef = useRef(0);
-
-  // Never leave the "copied" reset timer running after unmount.
-  useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      setCopyStatus('idle');
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
@@ -50,26 +77,6 @@ export function DownloadDialog({ open, onClose }) {
     return () => dialog.removeEventListener('click', handleBackdropClick);
   }, []);
 
-  const buildCmd = 'powershell -ExecutionPolicy Bypass -File installer\\build.ps1';
-
-  const copyBuildCommand = async () => {
-    window.clearTimeout(copiedTimerRef.current);
-    const writer = navigator.clipboard?.writeText;
-    if (typeof writer !== 'function') {
-      setCopyStatus('failed');
-      copiedTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 4000);
-      return;
-    }
-    try {
-      await writer.call(navigator.clipboard, buildCmd);
-      setCopyStatus('copied');
-      copiedTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 2200);
-    } catch {
-      setCopyStatus('failed');
-      copiedTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 4000);
-    }
-  };
-
   return (
     <dialog
       ref={dialogRef}
@@ -81,7 +88,7 @@ export function DownloadDialog({ open, onClose }) {
       <div className="sl-dialog-inner">
         <div className="sl-dialog-head">
           <div className="sl-dialog-brand">
-            <BrandMark size={28} />
+            <BrandMark size={30} />
             <div>
               <h2 id={titleId} className="sl-dialog-title">
                 Descargar Starlight v0.1.0
@@ -101,63 +108,58 @@ export function DownloadDialog({ open, onClose }) {
         </div>
 
         <div className="sl-dialog-options">
-          <div className="sl-dialog-option">
-            <div>
-              <div className="sl-dialog-option-title">Instalador Windows sin administrador</div>
-              <div className="sl-dialog-option-meta">
-                <code>Starlight-0.1.0-setup.exe</code> · Instala en %LOCALAPPDATA%\Programs\Starlight
-              </div>
-            </div>
-            <HardDriveDownload size={20} style={{ color: 'var(--sl-accent)', flexShrink: 0 }} aria-hidden="true" />
-          </div>
-
-          <div className="sl-dialog-option">
-            <div>
-              <div className="sl-dialog-option-title">Paquete de actualización / portátil</div>
-              <div className="sl-dialog-option-meta">
-                <code>starlight-0.1.0.zip</code> · Verificado por SHA-256 y firma Ed25519
-              </div>
-            </div>
-            <Package size={20} style={{ color: 'var(--sl-accent)', flexShrink: 0 }} aria-hidden="true" />
-          </div>
+          {DOWNLOAD_OPTIONS.map((opt) => {
+            const Icon = opt.icon;
+            return (
+              <a
+                key={opt.id}
+                className="sl-dialog-option"
+                data-featured={opt.badge ? 'true' : undefined}
+                href={opt.href}
+                download={opt.file}
+              >
+                <div className="sl-dialog-option-body">
+                  <div className="sl-dialog-option-row">
+                    <span className="sl-dialog-option-title">{opt.title}</span>
+                    {opt.badge ? <span className="sl-dialog-badge">{opt.badge}</span> : null}
+                  </div>
+                  <div className="sl-dialog-option-meta">
+                    <code>{opt.file}</code> · {opt.detail}
+                  </div>
+                </div>
+                <span className="sl-dialog-option-action" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+              </a>
+            );
+          })}
         </div>
 
         <p className="sl-dialog-note">
-          En este repositorio puedes generar el instalador y el paquete directamente con{' '}
-          <code>installer\build.ps1</code> y probar la compilación actual con{' '}
-          <code>.\target\debug\starlight.exe</code>.
+          Se instala en tu carpeta de usuario sin permisos de administrador y usa el runtime WebView2
+          que ya incluye Windows. Al ser la versión inicial sin firma de pago, SmartScreen puede pedirte
+          confirmación al ejecutarlo por primera vez.
         </p>
 
-        {copyStatus === 'failed' ? (
-          <p className="sl-dialog-note" role="status" aria-live="polite">
-            No se pudo copiar automáticamente. Copia este comando manualmente:{' '}
-            <code>{buildCmd}</code>
-          </p>
-        ) : null}
-
         <div className="sl-dialog-foot">
-          <button
-            type="button"
+          <a
             className="btn btn--quiet"
-            onClick={copyBuildCommand}
+            href={RELEASE_TAG_URL}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            {copyStatus === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-            <span>
-              {copyStatus === 'copied'
-                ? 'Comando copiado'
-                : copyStatus === 'failed'
-                  ? 'No se pudo copiar'
-                  : 'Copiar comando de build'}
-            </span>
-          </button>
+            <ExternalLink size={15} aria-hidden="true" />
+            <span>Ver en GitHub</span>
+          </a>
 
-          <button
-            type="button"
+          <a
             className="btn btn--primary"
-            onClick={() => dialogRef.current?.close()}
+            href={`${RELEASE_BASE}/Starlight-0.1.0-x64.msi`}
+            download="Starlight-0.1.0-x64.msi"
           >
-            Entendido
-          </button>
+            <Download size={16} aria-hidden="true" />
+            <span>Descargar MSI</span>
+          </a>
         </div>
       </div>
     </dialog>
