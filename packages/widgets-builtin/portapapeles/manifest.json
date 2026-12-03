@@ -1,0 +1,23 @@
+{
+  "id": "starlight.builtin.portapapeles",
+  "name": "Portapapeles",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Historial local de recortes con consentimiento explícito, búsqueda y fijado.",
+  "size": { "default": [3, 3], "minW": 2, "minH": 2, "maxW": 5, "maxH": 6 },
+  "permissions": ["storage"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "maxItems": {
+        "type": "integer",
+        "title": "Máximo de elementos",
+        "minimum": 10,
+        "maximum": 100,
+        "default": 50
+      }
+    }
+  }
+}

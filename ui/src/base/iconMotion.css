@@ -1,0 +1,210 @@
+/* Icon micro-interactions shared by TitleBar, WebCard and SpaceDock.
+   150–240 ms, cubic-bezier(0.22, 1, 0.36, 1), transform / opacity only.
+   Everything is switched off under reduced motion (see the end of the file). */
+
+:root {
+  --sl-im-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sl-im-fast: 160ms;
+  --sl-im-normal: 220ms;
+}
+
+.sl-im-brand svg,
+.sl-im-plus svg,
+.sl-im-edit svg,
+.sl-im-rail svg,
+.sl-im-reload svg {
+  transition: transform var(--sl-im-normal) var(--sl-im-ease);
+}
+
+/* ---------- BrandMark: gentle pop when the window opens, glint + scale on hover ---------- */
+
+.sl-im-brand {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.sl-im-brand svg {
+  animation: sl-im-brand-open 240ms var(--sl-im-ease) 80ms both;
+}
+
+.sl-im-brand::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%);
+  opacity: 0;
+  transform: translateX(-60%);
+  pointer-events: none;
+}
+
+.sl-im-brand:hover svg {
+  transform: scale(1.12) rotate(8deg);
+}
+
+.sl-im-brand:hover::after {
+  animation: sl-im-glint 240ms var(--sl-im-ease) both;
+}
+
+@keyframes sl-im-brand-open {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sl-im-glint {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+/* ---------- External "+" of the space dock ---------- */
+
+.sl-im-plus:hover svg {
+  transform: rotate(90deg);
+}
+
+.sl-im-plus:active svg {
+  transform: rotate(90deg) scale(0.86);
+  transition-duration: var(--sl-im-fast);
+}
+
+/* ---------- TitleBar: edit mode, side rail, active download ---------- */
+
+.sl-im-edit:hover svg {
+  transform: rotate(-14deg) translateY(-1px);
+}
+
+.sl-im-edit[aria-pressed='true'] svg {
+  animation: sl-im-scribble 240ms var(--sl-im-ease) both;
+}
+
+@keyframes sl-im-scribble {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: rotate(-16deg) translate(-1px, -1px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.sl-im-rail:hover svg {
+  transform: translateX(-1.5px);
+}
+
+.sl-im-rail[aria-pressed='true'] svg {
+  transform: translateX(0.5px);
+}
+
+.sl-im-download[data-downloading='true'] svg {
+  animation: sl-im-download-pulse 1.4s var(--sl-im-ease) infinite;
+}
+
+@keyframes sl-im-download-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 0.6;
+    transform: translateY(1.5px) scale(0.94);
+  }
+}
+
+/* ---------- WebCard: reload / loading ring, audio wave ---------- */
+
+.sl-im-reload {
+  position: relative;
+}
+
+.sl-im-reload:hover:not([data-loading='true']) svg {
+  transform: rotate(180deg);
+}
+
+.sl-im-reload:active:not([data-loading='true']) svg {
+  transform: rotate(200deg) scale(0.9);
+  transition-duration: var(--sl-im-fast);
+}
+
+/* While loading the button shows "stop"; a thin arc rotates around it. */
+.sl-im-reload[data-loading='true']::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: sl-im-spin 900ms linear infinite;
+}
+
+@keyframes sl-im-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sl-im-audio svg path {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.sl-im-audio[data-active='true'] svg path:nth-child(2),
+.sl-im-audio[data-active='true'] svg path:nth-child(3) {
+  animation: sl-im-wave 1.2s var(--sl-im-ease) infinite;
+}
+
+.sl-im-audio[data-active='true'] svg path:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+@keyframes sl-im-wave {
+  0%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 0.35;
+    transform: translateX(1px) scale(0.9);
+  }
+}
+
+/* ---------- Reduced motion: no transitions, no keyframes ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='sl-im-'],
+  [class*='sl-im-'] *,
+  [class*='sl-im-']::before,
+  [class*='sl-im-']::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion='true'] [class*='sl-im-'],
+:root[data-reduce-motion='true'] [class*='sl-im-'] *,
+:root[data-reduce-motion='true'] [class*='sl-im-']::before,
+:root[data-reduce-motion='true'] [class*='sl-im-']::after {
+  animation: none !important;
+  transition: none !important;
+}

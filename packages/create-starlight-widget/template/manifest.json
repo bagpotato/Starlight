@@ -1,0 +1,17 @@
+{
+  "id": "__WIDGET_ID__",
+  "name": "__WIDGET_NAME__",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "A Starlight widget.",
+  "size": { "default": [2, 2], "minW": 1, "minH": 1, "maxW": 4, "maxH": 4 },
+  "permissions": ["storage"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "greeting": { "type": "string", "title": "Greeting", "default": "Hola" }
+    }
+  }
+}

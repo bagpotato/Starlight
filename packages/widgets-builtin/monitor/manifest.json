@@ -1,0 +1,11 @@
+{
+  "id": "starlight.builtin.monitor",
+  "name": "Monitor del sistema",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Indicadores locales de CPU y memoria con vista simulada hasta habilitar telemetría del sistema.",
+  "size": { "default": [3, 2], "minW": 2, "minH": 2, "maxW": 5, "maxH": 4 },
+  "permissions": []
+}

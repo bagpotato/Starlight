@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Starlight"
+    Manufacturer="Starlight"
+    Version="$(var.Version)"
+    UpgradeCode="9E4D8B3A-4F2C-4A8E-9A71-3F5D28B41C70"
+    Scope="perUser"
+    Language="3082"
+    Codepage="1252"
+    Compressed="yes"
+    InstallerVersion="500">
+
+    <SummaryInformation
+      Description="Navegador bento nativo para Windows (DirectComposition + WebView2)"
+      Manufacturer="Starlight"
+      Keywords="Starlight,Browser,Windows,MSI" />
+
+    <MajorUpgrade DowngradeErrorMessage="Ya hay una versión más reciente de Starlight instalada." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="StarlightAppIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="StarlightAppIcon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/starlight-browser" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Starlight">
+          <Directory Id="AppVersionDir" Name="app-$(var.Version)" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="LauncherFiles" Directory="INSTALLFOLDER">
+      <Component Id="CmpLauncherExe" Guid="A7F42B61-912D-4C6B-B08D-8D0A1B9A2E11">
+        <File Id="FileLauncherExe" Source="$(var.StageDir)\Starlight.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="CmpCurrentPointer" Guid="B8A53C72-A23E-4D7C-C19E-9E1B2C0B3F22">
+        <File Id="FileCurrentPointer" Source="$(var.StageDir)\current" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="AppVersionFiles" Directory="AppVersionDir">
+      <Files Include="$(var.StageDir)\app-$(var.Version)\**" />
+    </ComponentGroup>
+
+    <Component Id="CmpStartMenuShortcut" Directory="ProgramMenuFolder" Guid="C9B64D83-B34F-4E8D-D20F-AF2C3D1C4033">
+      <RegistryValue
+        Root="HKCU"
+        Key="Software\Starlight\MSI"
+        Name="StartMenuShortcut"
+        Type="integer"
+        Value="1"
+        KeyPath="yes" />
+      <Shortcut
+        Id="StartMenuStarlight"
+        Name="Starlight"
+        Description="Navegador Starlight"
+        Target="[INSTALLFOLDER]Starlight.exe"
+        WorkingDirectory="INSTALLFOLDER"
+        Icon="StarlightAppIcon.ico" />
+    </Component>
+
+    <CustomAction
+      Id="RegisterBrowser"
+      FileRef="FileLauncherExe"
+      ExeCommand="--register"
+      Execute="deferred"
+      Return="ignore"
+      Impersonate="yes" />
+
+    <CustomAction
+      Id="UnregisterBrowser"
+      FileRef="FileLauncherExe"
+      ExeCommand="--unregister"
+      Execute="deferred"
+      Return="ignore"
+      Impersonate="yes" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RegisterBrowser" After="InstallFiles" Condition="NOT Installed OR REINSTALL OR UPGRADINGPRODUCTCODE" />
+      <Custom Action="UnregisterBrowser" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <Feature Id="ProductFeature" Title="Starlight" Level="1">
+      <ComponentGroupRef Id="LauncherFiles" />
+      <ComponentGroupRef Id="AppVersionFiles" />
+      <ComponentRef Id="CmpStartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

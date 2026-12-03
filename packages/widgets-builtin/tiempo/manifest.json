@@ -1,0 +1,22 @@
+{
+  "id": "starlight.builtin.tiempo",
+  "name": "Tiempo",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Tiempo actual y previsión de 3 días con Open-Meteo.",
+  "size": { "default": [2, 2], "minW": 1, "minH": 1, "maxW": 4, "maxH": 4 },
+  "permissions": ["storage", "network:api.open-meteo.com", "geolocation?"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "city": { "type": "string", "title": "Ciudad", "default": "Madrid", "maxLength": 64 },
+      "latitude": { "type": "number", "title": "Latitud", "minimum": -90, "maximum": 90, "default": 40.4168 },
+      "longitude": { "type": "number", "title": "Longitud", "minimum": -180, "maximum": 180, "default": -3.7038 },
+      "units": { "type": "string", "title": "Unidades", "enum": ["C", "F"], "default": "C" },
+      "useLocation": { "type": "boolean", "title": "Usar mi ubicación", "default": false }
+    }
+  },
+  "refresh": { "minIntervalSec": 900 }
+}

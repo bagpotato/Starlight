@@ -1,0 +1,22 @@
+{
+  "id": "starlight.builtin.marcadores",
+  "name": "Marcadores",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Colección local de marcadores organizados por carpeta.",
+  "size": { "default": [3, 3], "minW": 2, "minH": 2, "maxW": 6, "maxH": 6 },
+  "permissions": ["storage"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "defaultFolder": {
+        "type": "string",
+        "title": "Carpeta inicial",
+        "default": "Todos",
+        "maxLength": 40
+      }
+    }
+  }
+}

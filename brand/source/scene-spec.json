@@ -1,0 +1,60 @@
+{
+  "dimensions": {
+    "render_1024": 1024,
+    "render_512": 512,
+    "supersample_factor": 4,
+    "supersample_min": 2048,
+    "supersample_max": 2048
+  },
+  "geometry": {
+    "safe_margin": 0.075,
+    "tip_radius": 0.85,
+    "waist_ratio_3d": 0.305,
+    "waist_ratio_25d": 0.335,
+    "tip_round_3d": 0.025,
+    "tip_round_25d": 0.022,
+    "bezier_tangent_3d": 0.30,
+    "bezier_tangent_25d": 0.26
+  },
+  "sculpt_3d": {
+    "bevel_power": 1.90,
+    "ridge_mix": 0.52,
+    "ridge_softness": 0.0072,
+    "diag_crease": 0.16,
+    "diag_softness": 0.015,
+    "dome_boost": 0.11,
+    "relief_height": 0.21
+  },
+  "lighting": {
+    "key_light": [-0.54, -0.64, 0.74],
+    "rim_light": [0.58, 0.48, 0.44],
+    "fill_light": [-0.18, -0.22, 0.96],
+    "glossiness": 112.0,
+    "sheen_power": 16.0,
+    "fresnel_power": 2.4,
+    "fresnel_strength_light": 0.40,
+    "fresnel_strength_dark": 0.90,
+    "dark_midtone_boost": 1.36
+  },
+  "colors": {
+    "accent": "#2F66F5",
+    "dark_accent": "#5B8CFF",
+    "ink": "#172033",
+    "canvas": "#EEF3FB",
+    "cell": "#DCE7FA",
+    "white": "#FFFFFF",
+    "dark_canvas": "#0E1424",
+    "taskbar": "#202020",
+    "highlight_25d": "#7CA5FF",
+    "shadow_25d": "#1B45B8"
+  },
+  "contact_sheet": {
+    "sizes": [16, 20, 24, 32, 48, 64, 128, 256],
+    "tier_25d_max_size": 48,
+    "backgrounds": [
+      { "label": "Light Canvas (#EEF3FB)", "hex": "#EEF3FB", "dark": false },
+      { "label": "Dark Canvas (#0E1424)", "hex": "#0E1424", "dark": true },
+      { "label": "Win Taskbar (#202020)", "hex": "#202020", "dark": true }
+    ]
+  }
+}

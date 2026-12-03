@@ -1,0 +1,21 @@
+[package]
+name = "sl-widgets"
+description = "Starlight widget platform: .slw packages (ed25519), starlight-widget:// resolver and the RPC permission broker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sl-core = { path = "../sl-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+url = "2.5"
+sha2 = "0.10"
+base64 = "0.22"
+ed25519-dalek = { version = "2.1", default-features = false, features = ["std", "zeroize"] }
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
+
+[dev-dependencies]
+getrandom = "0.2"

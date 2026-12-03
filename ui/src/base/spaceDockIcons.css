@@ -1,0 +1,233 @@
+/* SpaceDock icons: bead cross-fade on space switch + per-icon micro-animations.
+   Only transform / opacity. Everything is switched off under reduced motion. */
+
+.sl-dock-ico * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Bead icon cross-fade (old icon out, new icon springs in) ---------- */
+
+.sl-bead-icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.sl-bead-icon[data-phase='in'] {
+  animation: sl-bead-icon-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sl-bead-icon[data-phase='out'] {
+  animation: sl-bead-icon-out 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sl-bead-icon-in {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.55) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.1) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sl-bead-icon-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.6);
+  }
+}
+
+/* ---------- Per-icon micro-animations ---------- */
+
+.sl-ico-home-door {
+  transform-origin: left center;
+}
+.sl-ico-study-left {
+  transform-origin: right center;
+}
+.sl-ico-study-right {
+  transform-origin: left center;
+}
+.sl-ico-lock-shackle {
+  transform-origin: center bottom;
+}
+.sl-ico-work-handle {
+  transform-origin: center bottom;
+}
+
+@keyframes sl-ico-roof-bounce {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes sl-ico-door-open {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scaleX(0.45);
+  }
+}
+
+@keyframes sl-ico-handle-lift {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-1.8px);
+  }
+}
+
+@keyframes sl-ico-case-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-4deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes sl-ico-page-left {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes sl-ico-page-right {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes sl-ico-play-nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateX(1.4px) scale(1.14);
+  }
+}
+
+@keyframes sl-ico-shackle-lift {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes sl-ico-grid-turn {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(45deg) scale(0.82);
+  }
+  100% {
+    transform: rotate(90deg);
+  }
+}
+
+/* Triggers: hovering an unselected tab, or the icon arriving inside the bead. */
+.sl-space-dock-tab:hover .sl-ico-home-roof,
+.sl-bead-icon[data-phase='in'] .sl-ico-home-roof {
+  animation: sl-ico-roof-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-home-door,
+.sl-bead-icon[data-phase='in'] .sl-ico-home-door {
+  animation: sl-ico-door-open 460ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+.sl-space-dock-tab:hover .sl-ico-work-handle,
+.sl-bead-icon[data-phase='in'] .sl-ico-work-handle {
+  animation: sl-ico-handle-lift 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-work-case,
+.sl-bead-icon[data-phase='in'] .sl-ico-work-case {
+  animation: sl-ico-case-tilt 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-study-left,
+.sl-bead-icon[data-phase='in'] .sl-ico-study-left {
+  animation: sl-ico-page-left 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-study-right,
+.sl-bead-icon[data-phase='in'] .sl-ico-study-right {
+  animation: sl-ico-page-right 440ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+.sl-space-dock-tab:hover .sl-ico-play-tri,
+.sl-bead-icon[data-phase='in'] .sl-ico-play-tri {
+  animation: sl-ico-play-nudge 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-lock-shackle,
+.sl-bead-icon[data-phase='in'] .sl-ico-lock-shackle {
+  animation: sl-ico-shackle-lift 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-space-dock-tab:hover .sl-ico-grid-piece,
+.sl-bead-icon[data-phase='in'] .sl-ico-grid-piece {
+  animation: sl-ico-grid-turn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-ico-grid-piece[data-piece='2'] {
+  animation-delay: 40ms !important;
+}
+.sl-ico-grid-piece[data-piece='3'] {
+  animation-delay: 80ms !important;
+}
+.sl-ico-grid-piece[data-piece='4'] {
+  animation-delay: 120ms !important;
+}
+
+/* ---------- Reduced motion: no keyframes at all ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-bead-icon,
+  .sl-dock-ico,
+  .sl-dock-ico * {
+    animation: none !important;
+  }
+  .sl-bead-icon[data-phase='out'] {
+    display: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-bead-icon,
+:root[data-reduce-motion='true'] .sl-dock-ico,
+:root[data-reduce-motion='true'] .sl-dock-ico * {
+  animation: none !important;
+}
+
+:root[data-reduce-motion='true'] .sl-bead-icon[data-phase='out'] {
+  display: none;
+}

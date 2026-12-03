@@ -1,0 +1,21 @@
+{
+  "id": "starlight.builtin.calendario",
+  "name": "Calendario",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Calendario mensual local con notas rápidas por día.",
+  "size": { "default": [3, 3], "minW": 2, "minH": 2, "maxW": 5, "maxH": 5 },
+  "permissions": ["storage"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "highlightWeekends": {
+        "type": "boolean",
+        "title": "Destacar fines de semana",
+        "default": true
+      }
+    }
+  }
+}

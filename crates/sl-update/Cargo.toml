@@ -1,0 +1,44 @@
+[package]
+name = "sl-update"
+description = "Actualizador de Starlight: feed firmado (ed25519), descarga verificada con reanudación, instalación lado a lado con puntero `current` y lanzador"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "starlight-launcher"
+path = "src/bin/starlight-launcher.rs"
+
+[[example]]
+name = "sign-feed"
+path = "examples/sign-feed.rs"
+
+[features]
+default = ["net"]
+# Real HTTPS client (reqwest blocking + SChannel). Tests use an injected fake.
+net = ["dep:reqwest"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+sha2 = "0.10"
+ed25519-dalek = { version = "2.1", default-features = false, features = ["std", "zeroize"] }
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+getrandom = "0.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "blocking"], optional = true }
+
+[dependencies.windows]
+version = "0.62.2"
+features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+tempfile = "3"

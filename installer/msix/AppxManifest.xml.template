@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Optional MSIX packaging template for Starlight.
+  Placeholders: {{VERSION_QUAD}} (e.g. 0.2.0.0), {{PUBLISHER}} (must match the
+  signing certificate subject, e.g. CN=Starlight), {{ARCH}} (x64 | arm64).
+
+  Package layout (MakeAppx pack /d <dir>):
+    starlight.exe, ui\dist\…, Assets\*.png (sourced from brand\msix\), AppxManifest.xml
+  In MSIX the Store/App Installer handles updates, so the launcher stub and the
+  sl-update feed are NOT used; the app runs directly (ui\dist next to the exe).
+  Default-browser capabilities are declared here instead of HKCU (the
+  `--register` path is for the NSIS install). WebView2: Windows 11 ships the
+  Evergreen runtime; on Windows 10 it must be installed beforehand (there is no
+  launcher here to offer the bootstrapper; the shell reports the failure).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="Starlight.Browser" Publisher="{{PUBLISHER}}" Version="{{VERSION_QUAD}}" ProcessorArchitecture="{{ARCH}}" />
+
+  <Properties>
+    <DisplayName>Starlight</DisplayName>
+    <PublisherDisplayName>Starlight</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19045.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="es-ES" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Starlight" Executable="starlight.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Starlight"
+        Description="Navegador en tarjetas sobre un lienzo"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\SmallTile.png" Square310x310Logo="Assets\LargeTile.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#EEF3FB" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="http" Parameters="--single-argument %1" />
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="https" Parameters="--single-argument %1" />
+        </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="starlighthtml" Parameters="--single-argument %1">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.htm</uap:FileType>
+              <uap:FileType>.html</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="starlight.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="starlight.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

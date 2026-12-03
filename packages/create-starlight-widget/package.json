@@ -1,0 +1,20 @@
+{
+  "name": "create-starlight-widget",
+  "version": "0.1.0",
+  "description": "Scaffold a Starlight widget: `npm create starlight-widget my-widget`",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "create-starlight-widget": "bin/index.js" },
+  "files": ["bin", "lib", "template"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node bin/index.js --help"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

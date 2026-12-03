@@ -1,0 +1,27 @@
+{
+  "id": "starlight.builtin.buscador",
+  "name": "Buscador",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Barra de búsqueda rápida con selección de motor y apertura de URLs.",
+  "size": { "default": [4, 2], "minW": 2, "minH": 1, "maxW": 6, "maxH": 4 },
+  "permissions": ["storage"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "engine": {
+        "type": "string",
+        "title": "Motor",
+        "enum": ["google", "duckduckgo", "bing", "kagi"],
+        "default": "google"
+      },
+      "saveHistory": {
+        "type": "boolean",
+        "title": "Guardar recientes",
+        "default": true
+      }
+    }
+  }
+}

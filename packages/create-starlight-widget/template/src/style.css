@@ -1,0 +1,5 @@
+html, body { margin: 0; height: 100%; background: transparent; color: var(--sl-text, #e8eaf0); font-family: var(--sl-font, system-ui, sans-serif); }
+#root { height: 100%; display: grid; place-content: center; gap: 12px; text-align: center; }
+h1 { margin: 0; font-size: 1.4rem; }
+button { font: inherit; border: 0; border-radius: var(--sl-radius, 12px); padding: 8px 14px; background: var(--sl-accent, #2f66f5); color: #fff; cursor: pointer; }
+#root[data-size="1x1"] h1 { font-size: 1rem; }

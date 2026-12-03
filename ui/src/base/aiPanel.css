@@ -1,0 +1,135 @@
+/* AI side panel: a docked column to the right of the grid. The page itself is a WebView2
+   tile placed over .sl-ai-panel-content; this markup is the frame around it. */
+
+.sl-ai-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+  padding: 8px 10px 10px 0;
+  gap: 8px;
+  animation: sl-ai-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Opacity only on the column: the WebView2 tile is placed from the content
+   box's rect, and a translateX here would skew that first measurement. The
+   slide lives on the header, which carries no tile. */
+@keyframes sl-ai-panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sl-ai-panel-head {
+  animation: sl-ai-panel-head-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sl-ai-panel-head-in {
+  from {
+    transform: translateX(16px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.sl-ai-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sl-ai-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-canvas-subtle);
+  border: 1px solid var(--sl-border);
+}
+
+.sl-ai-switch-btn {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sl-radius-pill);
+  background: transparent;
+  color: var(--sl-ink-soft);
+  font: inherit;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.sl-ai-switch-btn[aria-checked='true'] {
+  background: var(--sl-card);
+  color: var(--sl-ink);
+  box-shadow: 0 1px 4px rgba(23, 32, 51, 0.12);
+}
+
+.sl-ai-switch-btn:focus-visible {
+  outline: 2px solid var(--sl-accent);
+  outline-offset: 2px;
+}
+
+.sl-ai-panel-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.sl-ai-panel-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid var(--sl-border);
+  background: var(--sl-card);
+  display: grid;
+  place-items: center;
+}
+
+.sl-ai-panel-hint {
+  margin: 0;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-ink-soft);
+}
+
+/* Title-bar toggle (✦). */
+.sl-ai-toggle[data-active='true'] {
+  background: var(--sl-accent-soft);
+  color: var(--sl-accent-soft-ink);
+}
+
+.sl-ai-toggle svg {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sl-ai-toggle:hover svg {
+  transform: rotate(18deg) scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-ai-panel,
+  .sl-ai-panel-head {
+    animation: none;
+  }
+  .sl-ai-toggle svg {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-ai-panel,
+:root[data-reduce-motion='true'] .sl-ai-panel-head {
+  animation: none;
+}
+
+:root[data-reduce-motion='true'] .sl-ai-toggle svg {
+  transition: none;
+}

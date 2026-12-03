@@ -1,0 +1,68 @@
+[Adblock Plus 2.0]
+! Title: Starlight built-in fallback list
+! Expires: 14 days
+! Description: Minimal list used offline before EasyList/EasyPrivacy are downloaded.
+! Written for Starlight; not derived from EasyList.
+!
+! --- Ad networks ---
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||adservice.google.com^
+||pagead2.googlesyndication.com^
+||amazon-adsystem.com^
+||adnxs.com^
+||adsrvr.org^
+||criteo.com^
+||criteo.net^
+||taboola.com^
+||outbrain.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||casalemedia.com^
+||moatads.com^
+||smartadserver.com^
+||advertising.com^
+||media.net^$third-party
+||zedo.com^
+||popads.net^
+||propellerads.com^
+||adform.net^
+||yieldmo.com^
+||teads.tv^
+!
+! --- Trackers / analytics ---
+||google-analytics.com^$third-party
+||googletagmanager.com^$third-party
+||googletagservices.com^
+||scorecardresearch.com^
+||quantserve.com^
+||hotjar.com^$third-party
+||mixpanel.com^$third-party
+||segment.io^$third-party
+||bat.bing.com^
+||connect.facebook.net^$third-party
+||facebook.com/tr^
+||ads-twitter.com^
+||analytics.tiktok.com^
+||clarity.ms^$third-party
+||newrelic.com^$third-party
+||nr-data.net^$third-party
+||chartbeat.com^$third-party
+||krxd.net^
+||bluekai.com^
+||demdex.net^
+!
+! --- Generic URL patterns ---
+/adsbygoogle.js
+/pagead/js/*
+/ads/banner/*$image
+!
+! --- Generic cosmetic rules ---
+##.adsbygoogle
+##.ad-banner
+##.ad-slot
+##.advertisement
+##[id^="div-gpt-ad"]
+##.sponsored-content

@@ -1,0 +1,263 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--sl-text, var(--sl-ink, #172033));
+  font-family: var(--sl-font, 'Onest Variable', 'Onest', system-ui, -apple-system, sans-serif);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+#root,
+.sl-marcadores {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--sl-text, var(--sl-ink, #172033));
+  font-family: var(--sl-font, 'Onest Variable', 'Onest', system-ui, -apple-system, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.btn-secondary,
+.btn-primary {
+  appearance: none;
+  border: 0;
+  border-radius: calc(var(--sl-radius, 18px) * 0.55);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-secondary {
+  background: color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 7%, transparent);
+  color: var(--sl-text, var(--sl-ink, #172033));
+}
+
+.btn-secondary:hover {
+  background: color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 12%, transparent);
+}
+
+.btn-primary {
+  background: var(--sl-accent, #2f66f5);
+  color: #ffffff;
+}
+
+.search-input,
+.field-input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 14%, transparent);
+  background: color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 4%, transparent);
+  color: var(--sl-text, var(--sl-ink, #172033));
+  border-radius: calc(var(--sl-radius, 18px) * 0.55);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.search-input::placeholder,
+.field-input::placeholder {
+  color: var(--sl-text-muted, var(--sl-ink-soft, #6b7690));
+}
+
+.search-input:focus-visible,
+.field-input:focus-visible,
+.btn-secondary:focus-visible,
+.btn-primary:focus-visible,
+.pill:focus-visible,
+.bookmark-open:focus-visible,
+.bookmark-del:focus-visible {
+  outline: 2px solid var(--sl-accent, #2f66f5);
+  outline-offset: 2px;
+}
+
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 12%, transparent);
+  background: transparent;
+  color: var(--sl-text-muted, var(--sl-ink-soft, #6b7690));
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--sl-accent, #2f66f5);
+  border-color: var(--sl-accent, #2f66f5);
+  color: #ffffff;
+}
+
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: calc(var(--sl-radius, 18px) * 0.65);
+  background: color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 5%, transparent);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.form-error {
+  font-size: 0.75rem;
+  color: #c93b3b;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bookmark-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: calc(var(--sl-radius, 18px) * 0.55);
+}
+
+.bookmark-row:hover {
+  background: color-mix(in srgb, var(--sl-text, var(--sl-ink, #172033)) 5%, transparent);
+}
+
+.bookmark-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--sl-accent, #2f66f5) 14%, transparent);
+  color: var(--sl-accent, #2f66f5);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bookmark-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bookmark-title {
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bookmark-meta {
+  font-size: 0.72rem;
+  color: var(--sl-text-muted, var(--sl-ink-soft, #6b7690));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bookmark-del {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sl-text-muted, var(--sl-ink-soft, #6b7690));
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bookmark-del:hover {
+  color: #c93b3b;
+  background: color-mix(in srgb, #c93b3b 12%, transparent);
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--sl-text-muted, var(--sl-ink-soft, #6b7690));
+  font-size: 0.83rem;
+  padding: 10px;
+}
+
+[data-size='compact'] {
+  padding: 10px;
+  gap: 6px;
+}
+
+[data-size='compact'] .folders,
+[data-size='compact'] .bookmark-meta {
+  display: none;
+}
+
+[data-size='compact'] .badge {
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+}

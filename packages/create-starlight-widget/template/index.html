@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Dev only: the mocked Starlight host. Your widget runs in the sandboxed iframe below. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Starlight widget dev host</title>
+    <link rel="stylesheet" href="/dev/host.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Starlight widget dev host</strong>
+      <label>Size
+        <select id="size">
+          <option value="1x1">S 1x1</option>
+          <option value="2x2" selected>M 2x2</option>
+          <option value="4x2">L 4x2</option>
+          <option value="4x4">XL 4x4</option>
+        </select>
+      </label>
+      <label><input id="dark" type="checkbox" checked /> Dark</label>
+      <button id="reload" type="button">Reload</button>
+    </header>
+    <main><div id="slot"><iframe id="widget" sandbox="allow-scripts" title="widget"></iframe></div></main>
+    <pre id="log"></pre>
+    <script type="module" src="/dev/host.ts"></script>
+  </body>
+</html>

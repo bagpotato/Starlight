@@ -1,0 +1,278 @@
+/* SpaceDock: barra de espacios con gota y menisco (docs/botones-espacios.html) */
+
+.sl-space-dock-row {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.sl-space-dock {
+  position: relative;
+  height: 112px;
+  max-width: calc(100vw - 96px);
+  touch-action: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Ambient glow behind the bead: follows cx via transform (set imperatively in drawFrame). */
+.sl-space-dock-glow {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  width: 260px; /* GLOW_W in spaceDockMotion.ts */
+  height: 150px; /* GLOW_H */
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 34%, transparent),
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 10%, transparent) 55%,
+    transparent
+  );
+  opacity: 0.72;
+  transform: translate3d(90px, 0, 0);
+  transform-origin: 50% 30%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+:root[data-theme='dark'] .sl-space-dock-glow {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 42%, transparent),
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 14%, transparent) 55%,
+    transparent
+  );
+}
+
+.sl-space-dock-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sl-space-dock-bar {
+  fill: var(--sl-card);
+  stroke: var(--sl-cell);
+  stroke-width: 1.25;
+  filter: drop-shadow(0 10px 24px rgba(23, 32, 51, 0.12));
+  transition: fill 0.35s ease;
+}
+
+:root[data-theme='dark'] .sl-space-dock-bar {
+  stroke: rgba(255, 255, 255, 0.1);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+}
+
+.sl-space-dock-tabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36px;
+  height: 76px;
+  display: grid;
+  margin: 0;
+  padding: 0 34px;
+  list-style: none;
+  pointer-events: auto;
+}
+
+.sl-space-dock-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sl-ink-soft);
+  cursor: pointer;
+  border-radius: 14px;
+  font: inherit;
+}
+
+.sl-space-dock-tab:focus-visible,
+.sl-space-add-ext:focus-visible {
+  outline: 2px solid var(--sl-dock-acc, var(--sl-accent));
+  outline-offset: 3px;
+}
+
+.sl-space-dock-tab svg {
+  width: 22px;
+  height: 22px;
+  transition: opacity 0.2s ease, transform 0.3s ease, color 0.2s ease;
+}
+
+.sl-space-dock-tab[aria-selected='true'] svg {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.sl-space-dock-tab:hover:not([aria-selected='true']) svg {
+  color: var(--sl-ink);
+}
+
+.sl-space-dock-label {
+  position: absolute;
+  top: 48px;
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--sl-tab-acc, var(--sl-accent));
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.sl-space-dock-tab[aria-selected='true'] .sl-space-dock-label {
+  opacity: 1;
+  transform: none;
+}
+
+.sl-space-bead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  cursor: grab;
+  pointer-events: auto;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 60%, #ffffff),
+    var(--sl-dock-acc, var(--sl-accent)) 62%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 70%, #000000) inset,
+    0 10px 26px color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 55%, transparent);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+  will-change: transform;
+}
+
+.sl-space-bead[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.sl-space-bead svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* External "+" button positioned outside the SVG meniscus bar to its right */
+.sl-space-add-ext {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  border: 1.25px solid var(--sl-cell);
+  background: var(--sl-card);
+  color: var(--sl-ink-soft);
+  box-shadow: 0 8px 20px rgba(23, 32, 51, 0.12);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.sl-space-add-ext:hover {
+  background: var(--sl-accent-soft);
+  border-color: var(--sl-accent);
+  color: var(--sl-accent-soft-ink);
+  transform: translateY(-1px);
+}
+
+:root[data-theme='dark'] .sl-space-add-ext {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Edit mode: the floating banner sits above the dock and must never be covered by the glow. */
+.sl-spacebar-wrap > .sl-edit-banner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Narrow windows (< 768 px): tighter row, shorter labels, banner wraps instead of overflowing. */
+@media (max-width: 767px) {
+  .sl-space-dock-row {
+    gap: 6px;
+  }
+  .sl-space-dock {
+    max-width: calc(100vw - 64px);
+  }
+  .sl-space-dock-label {
+    max-width: 60px;
+    font-size: 11px;
+  }
+  .sl-space-add-ext {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 20px;
+  }
+  .sl-spacebar-wrap > .sl-edit-banner {
+    max-width: calc(100vw - 24px);
+    justify-content: center;
+  }
+  .sl-spacebar-wrap > .sl-edit-banner .sl-edit-banner-text {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-space-dock-glow,
+  .sl-space-dock-bar,
+  .sl-space-dock-tab svg,
+  .sl-space-dock-label,
+  .sl-space-bead,
+  .sl-space-add-ext {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-space-dock-glow,
+:root[data-reduce-motion='true'] .sl-space-dock-bar,
+:root[data-reduce-motion='true'] .sl-space-dock-tab svg,
+:root[data-reduce-motion='true'] .sl-space-dock-label,
+:root[data-reduce-motion='true'] .sl-space-bead,
+:root[data-reduce-motion='true'] .sl-space-add-ext {
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-space-dock-row *,
+  .sl-space-dock-row *::before,
+  .sl-space-dock-row *::after {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-space-dock-row *,
+:root[data-reduce-motion='true'] .sl-space-dock-row *::before,
+:root[data-reduce-motion='true'] .sl-space-dock-row *::after {
+  animation: none !important;
+}

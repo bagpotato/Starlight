@@ -1,0 +1,14 @@
+html, body { margin: 0; height: 100%; background: transparent; color: var(--sl-text, #e8eaf0); font-family: var(--sl-font, system-ui, sans-serif); overflow: hidden; }
+#root { box-sizing: border-box; height: 100%; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.now { display: flex; align-items: center; gap: 10px; }
+.icon { font-size: 2.2rem; line-height: 1; }
+.temp { font-size: 2.4rem; font-weight: 600; letter-spacing: -0.02em; }
+.place { font-weight: 600; }
+.label, .error { color: var(--sl-text-muted, #9aa3b2); font-size: 0.85rem; }
+.days { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: var(--sl-radius, 12px); background: color-mix(in srgb, var(--sl-text, #fff) 6%, transparent); font-size: 0.8rem; }
+.dname { text-transform: capitalize; color: var(--sl-text-muted, #9aa3b2); }
+#root[data-compact="true"] { justify-content: center; align-items: center; padding: 8px; }
+#root[data-compact="true"] .temp { font-size: 1.6rem; }
+#root[data-compact="true"] .icon { font-size: 1.4rem; }
+#root[data-compact="true"] .meta { display: none; }

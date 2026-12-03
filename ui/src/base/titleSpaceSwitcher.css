@@ -1,0 +1,178 @@
+/* Title-bar space switcher: compact track + sliding bead (language of docs/botones-espacios.html).
+   Tab = 30px, gap = 2px (TSW_TAB / TSW_GAP in TitleSpaceSwitcher.tsx). Only transform/opacity animate. */
+
+.sl-tsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.sl-tsw-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-canvas-subtle);
+  border: 1px solid var(--sl-border);
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sl-tsw-track::-webkit-scrollbar {
+  display: none;
+}
+
+.sl-tsw-bead {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 60%, #ffffff),
+    var(--sl-dock-acc, var(--sl-accent)) 62%
+  );
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 45%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.sl-tsw-bead[data-ready='true'] {
+  transition: transform 380ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.sl-tsw-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sl-ink-soft);
+  cursor: pointer;
+  font: inherit;
+  transition: color 0.2s ease;
+}
+
+.sl-tsw-tab svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sl-tsw-tab:hover:not([aria-selected='true']) {
+  color: var(--sl-ink);
+}
+
+.sl-tsw-tab[aria-selected='true'] {
+  color: #ffffff;
+}
+
+.sl-tsw-tab:focus-visible,
+.sl-tsw-add:focus-visible {
+  outline: 2px solid var(--sl-dock-acc, var(--sl-accent));
+  outline-offset: 2px;
+}
+
+.sl-tsw-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--sl-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sl-ink-soft);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sl-tsw-add:hover {
+  background: var(--sl-accent-soft);
+  border-color: var(--sl-accent);
+  color: var(--sl-accent-soft-ink);
+}
+
+/* Per-icon hover micro-animations (same keyframes as the dock, see spaceDockIcons.css). */
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-home-roof {
+  animation: sl-ico-roof-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-home-door {
+  animation: sl-ico-door-open 460ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-work-handle {
+  animation: sl-ico-handle-lift 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-work-case {
+  animation: sl-ico-case-tilt 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-study-left {
+  animation: sl-ico-page-left 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-study-right {
+  animation: sl-ico-page-right 440ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-play-tri {
+  animation: sl-ico-play-nudge 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-lock-shackle {
+  animation: sl-ico-shackle-lift 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sl-tsw-tab:hover:not([aria-selected='true']) .sl-ico-grid-piece {
+  animation: sl-ico-grid-turn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Edit-mode banner: an in-flow strip under the title bar (never under a web page). */
+.sl-spacebar-wrap.sl-spacebar-top {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  flex-direction: row;
+  justify-content: center;
+  padding: 6px 12px;
+  flex-shrink: 0;
+  z-index: 39;
+}
+
+@media (max-width: 767px) {
+  .sl-titlebar .sl-titlebar-wordmark,
+  .sl-titlebar .sl-titlebar-space-badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-tsw-bead[data-ready='true'] {
+    transition: none;
+  }
+  .sl-tsw-tab * {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-tsw-bead[data-ready='true'] {
+  transition: none;
+}
+
+:root[data-reduce-motion='true'] .sl-tsw-tab * {
+  animation: none !important;
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="sl-fav-body" x1="5" y1="4" x2="27" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4E7FFF"/>
+      <stop offset="55%" stop-color="#2F66F5"/>
+      <stop offset="100%" stop-color="#2352D1"/>
+    </linearGradient>
+    <linearGradient id="sl-fav-hl-top" x1="11" y1="3" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE7FA"/>
+      <stop offset="100%" stop-color="#7AA4FF"/>
+    </linearGradient>
+    <linearGradient id="sl-fav-hl-left" x1="3" y1="13" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BDD4FF"/>
+      <stop offset="100%" stop-color="#6E9AFF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sl-fav-body)" d="M 15.8 3.1 Q 16 1.9 16.2 3.1 C 16.8 6.7 17.6 10.4 19.6 12.4 C 21.6 14.4 25.3 15.2 28.9 15.8 Q 30.1 16 28.9 16.2 C 25.3 16.8 21.6 17.6 19.6 19.6 C 17.6 21.6 16.8 25.3 16.2 28.9 Q 16 30.1 15.8 28.9 C 15.2 25.3 14.4 21.6 12.4 19.6 C 10.4 17.6 6.7 16.8 3.1 16.2 Q 1.9 16 3.1 15.8 C 6.7 15.2 10.4 14.4 12.4 12.4 C 14.4 10.4 15.2 6.7 15.8 3.1 Z"/>
+  <path fill="url(#sl-fav-hl-left)" d="M 16 16 L 2.5 16 Q 2.5 15.9 3.1 15.8 C 6.7 15.2 10.4 14.4 12.4 12.4 C 14.4 10.4 15.2 6.7 15.8 3.1 Q 15.9 2.5 16 2.5 Z"/>
+  <path fill="url(#sl-fav-hl-top)" d="M 16 16 L 12.4 12.4 C 14.4 10.4 15.2 6.7 15.8 3.1 Q 15.9 2.5 16 2.5 Z"/>
+  <path fill="#1D45B8" fill-opacity="0.54" d="M 16 16 L 29.5 16 Q 29.5 16.1 28.9 16.2 C 25.3 16.8 21.6 17.6 19.6 19.6 C 17.6 21.6 16.8 25.3 16.2 28.9 Q 16.1 29.5 16 29.5 Z"/>
+  <path fill="#172033" fill-opacity="0.2" d="M 16 16 L 19.6 19.6 C 17.6 21.6 16.8 25.3 16.2 28.9 Q 16.1 29.5 16 29.5 Z"/>
+</svg>

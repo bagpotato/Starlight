@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: transparent; color: var(--sl-text, #e8eaf0); font-family: var(--sl-font, system-ui, sans-serif); overflow: hidden; }
+#root { box-sizing: border-box; height: 100%; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.header { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.items { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.item { display: flex; align-items: baseline; gap: 8px; }
+.title { flex: 1; min-width: 0; text-align: start; font: inherit; font-size: 0.88rem; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.title:hover, .title:focus-visible { color: var(--sl-accent, #2f66f5); outline: none; }
+.when, .empty { color: var(--sl-text-muted, #9aa3b2); font-size: 0.75rem; white-space: nowrap; }

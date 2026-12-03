@@ -1,0 +1,38 @@
+# Build outputs & dependencies
+/target
+node_modules/
+dist/
+packages/**/release/
+**/__pycache__/
+*.pyc
+*.pyo
+*.log
+
+# Private / internal docs, agent prompts, and local scratch
+/docs/
+/PLAN.md
+/.vite/
+/.claude/
+/.cursor/
+/website/legacy/
+brand/preview.html
+brand/source/verify-contact-sheet.png
+
+# Secrets, private keys, and local databases
+.env
+.env.*
+update_private.key
+*.private.key
+*.pem
+*.pfx
+*.p12
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS artifacts
+Thumbs.db
+Desktop.ini
+.DS_Store

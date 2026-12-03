@@ -1,0 +1,27 @@
+[package]
+name = "sl-adblock"
+description = "Starlight ad/tracker blocker: wrapper over Brave's adblock-rust with list updater, engine cache, per-site exceptions and stats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Brave's adblock-rust (MPL-2.0). `single-thread` is left out so `Engine` is `Send + Sync`
+# and one engine can be shared by every WebView2 / worker thread.
+adblock = { version = "0.13.6", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+url = "2.5"
+# Optional real HTTPS fetcher (Windows: SChannel through native-tls).
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "gzip"], optional = true }
+
+[features]
+default = []
+# Enables `http::ReqwestFetcher`, a production `HttpFetcher` implementation.
+http = ["dep:reqwest"]
+
+[dev-dependencies]
+tokio = { workspace = true }

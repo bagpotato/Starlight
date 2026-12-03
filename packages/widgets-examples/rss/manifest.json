@@ -1,0 +1,24 @@
+{
+  "id": "dev.starlight.rss",
+  "name": "RSS",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "icon": "icon.svg",
+  "description": "Titulares de fuentes RSS/Atom declaradas.",
+  "size": { "default": [2, 3], "minW": 2, "minH": 2, "maxW": 4, "maxH": 6 },
+  "permissions": ["storage", "network:hnrss.org", "network:feeds.bbci.co.uk", "network:www.xataka.com"],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "feed": {
+        "type": "string",
+        "title": "Fuente",
+        "enum": ["https://hnrss.org/frontpage", "https://feeds.bbci.co.uk/mundo/rss.xml", "https://www.xataka.com/feedburner.xml"],
+        "default": "https://hnrss.org/frontpage"
+      },
+      "maxItems": { "type": "integer", "title": "Titulares", "minimum": 3, "maximum": 30, "default": 10 }
+    }
+  },
+  "refresh": { "minIntervalSec": 600 }
+}
