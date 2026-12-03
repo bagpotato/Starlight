@@ -44,7 +44,8 @@ Starlight replaces the traditional tab strip with a living bento grid where real
 | `packages/` | `widget-sdk`, `create-starlight-widget` CLI, `widgets-examples`, and the 9 `widgets-builtin` packages. |
 | `installer/` | `build.ps1`, NSIS installer (`starlight.nsi`), MSIX manifest template, and dev public key. |
 | `brand/` | Visual identity, `.ico` icons, MSIX assets, and vector/3D renders. |
-| `website/` | Promotional website with live interactive grid & SpaceDock demo (React + Vite). |
+
+The promotional website lives on its own branch: [`website`](https://github.com/bagpotato/Starlight/tree/website).
 
 ---
 
@@ -66,7 +67,6 @@ Starlight replaces the traditional tab strip with a living bento grid where real
 npm --prefix ui install
 npm --prefix packages\widget-sdk install
 npm --prefix packages\widgets-builtin install
-npm --prefix website install
 ```
 
 ### 2. Build the UI, built-in widgets, and native binary
@@ -101,8 +101,12 @@ cargo run -p sl-shell
 
 ### 4. Promotional website
 
+Maintained on the [`website`](https://github.com/bagpotato/Starlight/tree/website) branch:
+
 ```powershell
-npm --prefix website run dev
+git switch website
+npm install
+npm run dev
 ```
 
 ---

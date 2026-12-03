@@ -14,7 +14,7 @@ packages/**/release/
 /.vite/
 /.claude/
 /.cursor/
-/website/legacy/
+/website/
 brand/preview.html
 brand/source/verify-contact-sheet.png
 
