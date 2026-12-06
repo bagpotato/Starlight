@@ -19,9 +19,47 @@ import {
 } from '../security/css';
 import { hasOwn } from '../security/objects';
 import { sanitizeSettingsPatch } from '../security/validate';
+import { getStarVidById } from '../theme/starVids';
 import type { AppSettings, DensityMode, EditGridStyle, Space, ThemeMode } from '../types/model';
 
 const USER_CSS_STYLE_ID = 'sl-user-css';
+
+const VIDEO_THEME_PROPS = [
+  '--sl-canvas',
+  '--sl-canvas-subtle',
+  '--sl-surface-glass',
+  '--sl-border',
+  '--sl-border-strong',
+  '--sl-card',
+  '--sl-card-hover',
+  '--sl-video-accent',
+  '--sl-lg-caustic',
+] as const;
+
+const RGBA_RE = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$/i;
+
+function deriveCardHoverColor(cardColor: string, isDark: boolean): string {
+  const rgbaMatch = RGBA_RE.exec(cardColor.trim());
+  if (rgbaMatch) {
+    const r = Number(rgbaMatch[1]);
+    const g = Number(rgbaMatch[2]);
+    const b = Number(rgbaMatch[3]);
+    const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1;
+    const shift = isDark ? 10 : 4;
+    const nr = Math.min(255, r + shift);
+    const ng = Math.min(255, g + shift);
+    const nb = Math.min(255, b + shift);
+    const na = Math.min(0.98, Math.round((a + 0.05) * 100) / 100);
+    return `rgba(${nr}, ${ng}, ${nb}, ${na})`;
+  }
+  const rgb = hexToRgbTuple(cardColor);
+  if (rgb) {
+    const shift = isDark ? 10 : 6;
+    const [r, g, b] = rgb;
+    return `rgb(${Math.min(255, r + shift)}, ${Math.min(255, g + shift)}, ${Math.min(255, b + shift)})`;
+  }
+  return cardColor;
+}
 
 export const DENSITY_GUTTERS: Record<DensityMode, number> = {
   compact: 12,
@@ -39,6 +77,9 @@ export function resolveThemeMode(mode: ThemeMode): 'light' | 'dark' {
 
 let systemMq: MediaQueryList | null = null;
 let lastSystemThemeArgs: { settings: AppSettings; activeSpace?: Space; options: ApplyThemeOptions } | null = null;
+let lastAppliedRoot: HTMLElement | null = null;
+let lastAppliedSignature: string | null = null;
+let lastAppliedHasUserCss = false;
 
 function handleSystemThemeChange(): void {
   if (lastSystemThemeArgs && lastSystemThemeArgs.settings.theme === 'system') {
@@ -71,8 +112,7 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
   }
   const root = document.documentElement;
   const resolved = resolveThemeMode(settings.theme);
-  root.setAttribute('data-theme', resolved);
-  root.setAttribute('data-reduce-motion', settings.reduceMotion ? 'true' : 'false');
+  const reduceMotionStr = settings.reduceMotion ? 'true' : 'false';
 
   const effectiveAccent = isHexColor(activeSpace?.accent)
     ? activeSpace.accent
@@ -81,6 +121,56 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
       : resolved === 'dark'
         ? '#5B8CFF'
         : DEFAULT_ACCENT;
+
+  const activeVideo =
+    activeSpace?.wallpaper?.kind === 'video' ? getStarVidById(activeSpace.wallpaper.value) : undefined;
+
+  const gridStyle = sanitizeEditGridStyle(settings.editGridStyle);
+  const gridDotSize = clampEditGridDotSize(settings.editGridDotSize);
+  const gridOpacity = clampEditGridOpacity(settings.editGridOpacity);
+  const gridColor = sanitizeEditGridColor(settings.editGridColor);
+  const gridWave =
+    typeof settings.editGridWave === 'boolean' ? settings.editGridWave : DEFAULT_EDIT_GRID.editGridWave;
+
+  const radius = Number.isFinite(settings.radius) ? Math.max(0, Math.min(28, Math.round(settings.radius))) : 18;
+  const shadow = Number.isFinite(settings.shadow) ? Math.max(0, Math.min(1, settings.shadow)) : 0.5;
+  const gutter = DENSITY_GUTTERS[settings.density] ?? 16;
+  const fontFamily = sanitizeFontFamily(settings.fontFamily);
+  const allowUserCss = Boolean(options.allowUserCss);
+  const rawUserCss = allowUserCss && typeof settings.userCss === 'string' ? settings.userCss : '';
+
+  const signature = [
+    resolved,
+    reduceMotionStr,
+    effectiveAccent,
+    activeVideo?.id ?? '',
+    gridStyle,
+    gridDotSize,
+    gridOpacity,
+    gridColor,
+    gridWave ? '1' : '0',
+    radius,
+    shadow,
+    gutter,
+    fontFamily,
+    allowUserCss ? '1' : '0',
+    rawUserCss,
+  ].join('\u001f');
+
+  if (
+    lastAppliedRoot === root &&
+    lastAppliedSignature === signature &&
+    root.getAttribute('data-theme') === resolved &&
+    root.getAttribute('data-reduce-motion') === reduceMotionStr &&
+    root.style.getPropertyValue('--sl-accent') === effectiveAccent &&
+    (root.getAttribute('data-video-wallpaper') === 'true') === Boolean(activeVideo) &&
+    Boolean(document.getElementById(USER_CSS_STYLE_ID)) === lastAppliedHasUserCss
+  ) {
+    return;
+  }
+
+  root.setAttribute('data-theme', resolved);
+  root.setAttribute('data-reduce-motion', reduceMotionStr);
   root.style.setProperty('--sl-accent', effectiveAccent);
 
   const rgb = hexToRgbTuple(effectiveAccent);
@@ -98,12 +188,52 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
     );
   }
 
-  const gridStyle = sanitizeEditGridStyle(settings.editGridStyle);
-  const gridDotSize = clampEditGridDotSize(settings.editGridDotSize);
-  const gridOpacity = clampEditGridOpacity(settings.editGridOpacity);
-  const gridColor = sanitizeEditGridColor(settings.editGridColor);
-  const gridWave =
-    typeof settings.editGridWave === 'boolean' ? settings.editGridWave : DEFAULT_EDIT_GRID.editGridWave;
+  if (activeVideo) {
+    const p = activeVideo.palette;
+    const isDark = resolved === 'dark';
+    const cardColor = isDark ? p.cardDark : p.cardLight;
+    const videoRgb = hexToRgbTuple(p.accent);
+    const borderStrong = videoRgb
+      ? isDark
+        ? `rgba(${videoRgb[0]}, ${videoRgb[1]}, ${videoRgb[2]}, 0.34)`
+        : `rgba(${videoRgb[0]}, ${videoRgb[1]}, ${videoRgb[2]}, 0.24)`
+      : isDark
+        ? p.borderDark
+        : p.borderLight;
+
+    root.setAttribute('data-video-wallpaper', 'true');
+    root.setAttribute('data-video-tone', activeVideo.themeTone);
+    root.style.setProperty('--sl-canvas', isDark ? p.canvasDark : p.canvasLight);
+    root.style.setProperty('--sl-canvas-subtle', isDark ? p.surfaceSubtleDark : p.surfaceSubtleLight);
+    root.style.setProperty('--sl-surface-glass', isDark ? p.glassDark : p.glassLight);
+    root.style.setProperty('--sl-border', isDark ? p.borderDark : p.borderLight);
+    root.style.setProperty('--sl-border-strong', borderStrong);
+    root.style.setProperty('--sl-card', cardColor);
+    root.style.setProperty('--sl-card-hover', deriveCardHoverColor(cardColor, isDark));
+    root.style.setProperty('--sl-accent-soft', isDark ? p.accentSoftDark : p.accentSoftLight);
+    if (rgb) {
+      const [r, g, b] = rgb;
+      root.style.setProperty(
+        '--sl-accent-soft-ink',
+        isDark
+          ? `rgb(${Math.min(255, r + 55)}, ${Math.min(255, g + 55)}, ${Math.min(255, b + 55)})`
+          : effectiveAccent,
+      );
+    }
+    root.style.setProperty('--sl-video-accent', p.accent);
+    root.style.setProperty(
+      '--sl-lg-caustic',
+      isDark
+        ? `color-mix(in oklab, ${p.accent} 13%, transparent)`
+        : `color-mix(in oklab, ${p.accent} 11%, transparent)`,
+    );
+  } else {
+    root.removeAttribute('data-video-wallpaper');
+    root.removeAttribute('data-video-tone');
+    for (const prop of VIDEO_THEME_PROPS) {
+      root.style.removeProperty(prop);
+    }
+  }
 
   const { color: resolvedGridColor, activeColor: resolvedGridActiveColor } = resolveEditGridColors(
     gridColor,
@@ -118,13 +248,10 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
   root.style.setProperty('--sl-grid-color', resolvedGridColor);
   root.style.setProperty('--sl-grid-color-active', resolvedGridActiveColor);
 
-  const radius = Number.isFinite(settings.radius) ? Math.max(0, Math.min(28, Math.round(settings.radius))) : 18;
   root.style.setProperty('--sl-radius-card', `${radius}px`);
-  const shadow = Number.isFinite(settings.shadow) ? Math.max(0, Math.min(1, settings.shadow)) : 0.5;
   root.style.setProperty('--sl-shadow-strength', String(shadow));
-  root.style.setProperty('--sl-gutter', `${DENSITY_GUTTERS[settings.density] ?? 16}px`);
+  root.style.setProperty('--sl-gutter', `${gutter}px`);
 
-  const fontFamily = sanitizeFontFamily(settings.fontFamily);
   if (fontFamily !== 'Onest') {
     root.style.setProperty(
       '--sl-font-sans',
@@ -139,9 +266,12 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
 
   // Inject sanitized user CSS into @layer user (base layer only, never overlay — S4).
   let styleEl = document.getElementById(USER_CSS_STYLE_ID) as HTMLStyleElement | null;
-  const { css } = options.allowUserCss ? sanitizeUserCss(settings.userCss) : { css: '' };
+  const { css } = allowUserCss ? sanitizeUserCss(rawUserCss) : { css: '' };
   if (!css) {
     styleEl?.remove();
+    lastAppliedRoot = root;
+    lastAppliedSignature = signature;
+    lastAppliedHasUserCss = false;
     return;
   }
   if (!styleEl) {
@@ -150,6 +280,9 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
     document.head.appendChild(styleEl);
   }
   styleEl.textContent = `@layer user {\n${css}\n}`;
+  lastAppliedRoot = root;
+  lastAppliedSignature = signature;
+  lastAppliedHasUserCss = true;
 }
 
 export function getSpaceWallpaperStyle(space?: Space): React.CSSProperties {
@@ -178,6 +311,9 @@ export function getSpaceWallpaperStyle(space?: Space): React.CSSProperties {
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     };
+  }
+  if (wp.kind === 'video') {
+    return { backgroundColor: 'var(--sl-canvas)' };
   }
   return { backgroundColor: 'var(--sl-canvas)' };
 }

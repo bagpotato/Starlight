@@ -52,12 +52,27 @@ pub struct Served {
     pub body: Vec<u8>,
     /// Content-Security-Policy header (None for images / 404s).
     pub csp: Option<&'static str>,
+    /// Content-Range header value (e.g. `bytes 0-1023/2048` for 206, or `bytes */2048` for 416).
+    pub content_range: Option<String>,
+    /// Whether to emit `Accept-Ranges: bytes`.
+    pub accept_ranges: bool,
 }
 
 impl Served {
     /// Raw HTTP response headers for `CreateWebResourceResponse`.
     pub fn headers(&self) -> String {
-        let mut h = format!("Content-Type: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff", self.mime);
+        let mut h = format!(
+            "Content-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff",
+            self.mime,
+            self.body.len()
+        );
+        if self.accept_ranges {
+            h.push_str("\r\nAccept-Ranges: bytes");
+        }
+        if let Some(cr) = &self.content_range {
+            h.push_str("\r\nContent-Range: ");
+            h.push_str(cr);
+        }
         h.push_str("\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin");
         if let Some(csp) = self.csp {
             h.push_str("\r\nContent-Security-Policy: ");
@@ -107,7 +122,12 @@ impl Resources {
         self.snapshots.borrow_mut().retain(|k, _| !k.starts_with(&a) && !k.starts_with(&b));
     }
 
+    #[allow(dead_code)]
     pub fn serve(&self, uri: &str) -> Served {
+        self.serve_with_range(uri, None)
+    }
+
+    pub fn serve_with_range(&self, uri: &str, range_header: Option<&str>) -> Served {
         let path = uri.split(['?', '#']).next().unwrap_or("");
         fn lower_prefix<'a>(p: &'a str, prefix: &str) -> Option<&'a str> {
             p.get(..prefix.len()).is_some_and(|h| h.eq_ignore_ascii_case(prefix)).then(|| &p[prefix.len()..])
@@ -119,7 +139,14 @@ impl Resources {
                 (sl_ipc::is_valid_tile_id(tile) && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).then_some(k)
             });
             return match key.and_then(|k| self.snapshots.borrow().get(&format!("{kind}/{k}")).cloned()) {
-                Some(png) => Served { status: 200, mime: "image/png", body: png, csp: None },
+                Some(png) => Served {
+                    status: 200,
+                    mime: "image/png",
+                    body: png,
+                    csp: None,
+                    content_range: None,
+                    accept_ranges: false,
+                },
                 None => not_found(),
             };
         }
@@ -132,7 +159,7 @@ impl Resources {
                 Some((file, body)) => {
                     let mime = mime_for(&file);
                     let csp = mime.starts_with("text/html").then_some(APP_CSP);
-                    Served { status: 200, mime, body, csp }
+                    serve_with_byte_range(body, mime, csp, range_header)
                 }
                 None => not_found(),
             };
@@ -142,12 +169,78 @@ impl Resources {
             mime: "text/html; charset=utf-8",
             body: s.as_bytes().to_vec(),
             csp: Some(BUILTIN_CSP),
+            content_range: None,
+            accept_ranges: false,
         };
         match rel {
             "base.html" => html(BUILTIN_BASE),
             "overlay.html" => html(BUILTIN_OVERLAY),
             _ => not_found(),
         }
+    }
+}
+
+/// Parses a single HTTP byte range (`bytes=start-end`, `bytes=start-`, or `bytes=-suffix`)
+/// against a resource of `total` bytes. Returns inclusive `(start, end)` if satisfiable.
+fn parse_byte_range(header: &str, total: usize) -> Option<(usize, usize)> {
+    let trimmed = header.trim();
+    let spec = trimmed
+        .get(..6)
+        .filter(|p| p.eq_ignore_ascii_case("bytes="))
+        .map(|_| trimmed[6..].trim())?;
+    if total == 0 || spec.is_empty() || spec.contains(',') {
+        return None;
+    }
+    let (start_s, end_s) = spec.split_once('-')?;
+    let (start_s, end_s) = (start_s.trim(), end_s.trim());
+    if start_s.is_empty() {
+        // Suffix range: bytes=-suffix
+        let suffix: usize = end_s.parse().ok()?;
+        if suffix == 0 {
+            return None;
+        }
+        let len = suffix.min(total);
+        Some((total - len, total - 1))
+    } else if end_s.is_empty() {
+        // Open-ended range: bytes=start-
+        let start: usize = start_s.parse().ok()?;
+        if start >= total {
+            return None;
+        }
+        Some((start, total - 1))
+    } else {
+        // Closed range: bytes=start-end
+        let start: usize = start_s.parse().ok()?;
+        let end: usize = end_s.parse().ok()?;
+        if start > end || start >= total {
+            return None;
+        }
+        Some((start, end.min(total - 1)))
+    }
+}
+
+fn serve_with_byte_range(body: Vec<u8>, mime: &'static str, csp: Option<&'static str>, range_header: Option<&str>) -> Served {
+    let Some(raw) = range_header.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Served { status: 200, mime, body, csp, content_range: None, accept_ranges: true };
+    };
+    let total = body.len();
+    match parse_byte_range(raw, total) {
+        Some((start, end)) => Served {
+            status: 206,
+            mime,
+            body: body[start..=end].to_vec(),
+            csp,
+            content_range: Some(format!("bytes {start}-{end}/{total}")),
+            accept_ranges: true,
+        },
+        None => Served {
+            status: 416,
+            mime: "text/plain; charset=utf-8",
+            body: Vec::new(),
+            csp: Some("default-src 'none'"),
+            content_range: Some(format!("bytes */{total}")),
+            accept_ranges: true,
+        },
     }
 }
 
@@ -160,7 +253,14 @@ fn read_capped(p: &Path) -> Option<Vec<u8>> {
 }
 
 fn not_found() -> Served {
-    Served { status: 404, mime: "text/plain; charset=utf-8", body: b"No encontrado".to_vec(), csp: Some("default-src 'none'") }
+    Served {
+        status: 404,
+        mime: "text/plain; charset=utf-8",
+        body: b"No encontrado".to_vec(),
+        csp: Some("default-src 'none'"),
+        content_range: None,
+        accept_ranges: false,
+    }
 }
 
 /// Percent-decodes a URL path; `None` on malformed escapes, NUL, or encoded
@@ -236,7 +336,12 @@ fn mime_for(p: &Path) -> &'static str {
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
         "webp" => "image/webp",
+        "gif" => "image/gif",
+        "avif" => "image/avif",
         "ico" => "image/x-icon",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
         "woff2" => "font/woff2",
         "woff" => "font/woff",
         "ttf" => "font/ttf",
@@ -462,5 +567,82 @@ mod tests {
         assert_eq!(r.serve("starlight://app/../outside/secret.txt").status, 404);
         // With a ui/dist present, a missing file is 404 (no builtin fallback).
         assert_eq!(r.serve("starlight://app/overlay.html").status, 404);
+    }
+
+    #[test]
+    fn video_mime_and_range_requests() {
+        let t = temp_root("video");
+        let root = std::fs::canonicalize(t.0.join("root")).unwrap();
+        let data: Vec<u8> = (0u8..100).collect();
+        std::fs::create_dir_all(root.join("star-vids")).unwrap();
+        std::fs::write(root.join("star-vids").join("loop.mp4"), &data).unwrap();
+        let r = Resources { ui_dir: Some(root), snapshots: RefCell::new(HashMap::new()) };
+
+        // Full 200 response for .mp4
+        let full = r.serve("starlight://app/star-vids/loop.mp4");
+        assert_eq!(full.status, 200);
+        assert_eq!(full.mime, "video/mp4");
+        assert_eq!(full.body, data);
+        let h = full.headers();
+        assert!(h.contains("Content-Type: video/mp4"), "{h}");
+        assert!(h.contains("Accept-Ranges: bytes"), "{h}");
+        assert!(h.contains("Content-Length: 100"), "{h}");
+        assert!(!h.contains("Content-Range:"), "{h}");
+
+        // Closed range: bytes=start-end
+        let r1 = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some("bytes=10-19"));
+        assert_eq!(r1.status, 206);
+        assert_eq!(r1.mime, "video/mp4");
+        assert_eq!(r1.body, &data[10..=19]);
+        let h1 = r1.headers();
+        assert!(h1.contains("Content-Range: bytes 10-19/100"), "{h1}");
+        assert!(h1.contains("Content-Length: 10"), "{h1}");
+        assert!(h1.contains("Accept-Ranges: bytes"), "{h1}");
+
+        // Closed range clamping end beyond EOF
+        let r2 = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some("bytes=95-500"));
+        assert_eq!(r2.status, 206);
+        assert_eq!(r2.body, &data[95..100]);
+        assert!(r2.headers().contains("Content-Range: bytes 95-99/100"));
+
+        // Open-ended range: bytes=start-
+        let r3 = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some("bytes=90-"));
+        assert_eq!(r3.status, 206);
+        assert_eq!(r3.body, &data[90..100]);
+        let h3 = r3.headers();
+        assert!(h3.contains("Content-Range: bytes 90-99/100"), "{h3}");
+        assert!(h3.contains("Content-Length: 10"), "{h3}");
+
+        // Suffix range: bytes=-suffix
+        let r4 = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some("bytes=-8"));
+        assert_eq!(r4.status, 206);
+        assert_eq!(r4.body, &data[92..100]);
+        let h4 = r4.headers();
+        assert!(h4.contains("Content-Range: bytes 92-99/100"), "{h4}");
+        assert!(h4.contains("Content-Length: 8"), "{h4}");
+
+        // Suffix larger than total clamps to full body
+        let r5 = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some("bytes=-999"));
+        assert_eq!(r5.status, 206);
+        assert_eq!(r5.body, data);
+        assert!(r5.headers().contains("Content-Range: bytes 0-99/100"));
+
+        // Invalid / unsatisfiable ranges -> 416
+        for bad in ["bytes=100-", "bytes=100-120", "bytes=50-20", "bytes=-0", "bytes=-", "bytes=abc", "items=0-5"] {
+            let resp = r.serve_with_range("starlight://app/star-vids/loop.mp4", Some(bad));
+            assert_eq!(resp.status, 416, "expected 416 for {bad:?}");
+            assert!(resp.body.is_empty(), "empty body for {bad:?}");
+            let hb = resp.headers();
+            assert!(hb.contains("Content-Range: bytes */100"), "{bad:?}: {hb}");
+            assert!(hb.contains("Content-Length: 0"), "{bad:?}: {hb}");
+        }
+
+        // Additional media MIME types
+        assert_eq!(mime_for(Path::new("a.mp4")), "video/mp4");
+        assert_eq!(mime_for(Path::new("a.m4v")), "video/mp4");
+        assert_eq!(mime_for(Path::new("a.webm")), "video/webm");
+        assert_eq!(mime_for(Path::new("a.mov")), "video/quicktime");
+        assert_eq!(mime_for(Path::new("a.gif")), "image/gif");
+        assert_eq!(mime_for(Path::new("a.avif")), "image/avif");
     }
 }

@@ -190,6 +190,27 @@ describe('sanitizePersistedState', () => {
     expect(s.spaces[0]!.layouts.xl!.some((i) => i.i.startsWith('dddd'))).toBe(false);
   });
 
+  it('prunes retired widget cards and their layout references', () => {
+    const seed = createSeedState() as unknown as {
+      cards: Record<string, unknown>;
+      spaces: Array<{ pinnedCardIds?: string[]; layouts: { xl: Array<{ i: string; x: number; y: number; w: number; h: number }> } }>;
+    };
+    const retiredId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    seed.cards[retiredId] = {
+      id: retiredId,
+      kind: 'widget',
+      widgetId: 'metric-ingresos',
+      title: 'Ingresos',
+      instanceSettings: {},
+    };
+    seed.spaces[0]!.layouts.xl.push({ i: retiredId, x: 0, y: 6, w: 4, h: 2 });
+    seed.spaces[0]!.pinnedCardIds = [...(seed.spaces[0]!.pinnedCardIds ?? []), retiredId];
+    const s = sanitizePersistedState(seed)!;
+    expect(s.cards[retiredId]).toBeUndefined();
+    expect(s.spaces[0]!.layouts.xl!.some((i) => i.i === retiredId)).toBe(false);
+    expect(s.spaces[0]!.pinnedCardIds?.includes(retiredId)).toBe(false);
+  });
+
   it('settings merge ignores prototype keys', () => {
     const s = sanitizeSettings(JSON.parse('{"__proto__":{"theme":"dark"},"theme":"light"}'));
     expect(s.theme).toBe('light');

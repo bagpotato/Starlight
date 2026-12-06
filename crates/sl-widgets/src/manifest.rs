@@ -179,6 +179,8 @@ pub enum Permission {
     Audio,
     /// `geolocation`: `sl.geo.current()`.
     Geolocation,
+    /// `system`: `sl.system.metrics()` (CPU and memory telemetry).
+    System,
 }
 
 impl Permission {
@@ -192,6 +194,7 @@ impl Permission {
             "downloads" => Self::Downloads,
             "audio" => Self::Audio,
             "geolocation" => Self::Geolocation,
+            "system" => Self::System,
             _ => return None,
         })
     }
@@ -206,6 +209,7 @@ impl std::fmt::Display for Permission {
             Self::Downloads => f.write_str("downloads"),
             Self::Audio => f.write_str("audio"),
             Self::Geolocation => f.write_str("geolocation"),
+            Self::System => f.write_str("system"),
         }
     }
 }
@@ -377,6 +381,8 @@ mod tests {
         assert!(m.permissions[2].optional);
         assert_eq!(m.permissions[2].permission, Permission::Geolocation);
         assert_eq!(m.required_files(), vec!["dist/index.js", "icon.svg"]);
+        assert_eq!(Permission::parse("system"), Some(Permission::System));
+        assert_eq!(Permission::System.to_string(), "system");
     }
 
     #[test]

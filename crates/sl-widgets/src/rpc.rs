@@ -364,6 +364,16 @@ pub struct GeoPosition {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemMetrics {
+    pub cpu_percent: f64,
+    pub ram_used_gb: f64,
+    pub ram_total_gb: f64,
+    pub ram_percent: f64,
+    pub cores: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PermissionParams {
     pub permission: String,
@@ -393,6 +403,7 @@ pub const METHODS: &[(&str, &str, &str)] = &[
     ("browser.audio.list", "EmptyParams", "Array<AudioTile>"),
     ("browser.audio.control", "AudioControlParams", "null"),
     ("geo.current", "EmptyParams", "GeoPosition"),
+    ("system.metrics", "EmptyParams", "SystemMetrics"),
     ("permissions.query", "EmptyParams", "Array<PermissionState>"),
     ("permissions.request", "PermissionParams", "PermissionRequestResult"),
 ];
@@ -464,7 +475,7 @@ mod tests {
             StorageChange, EmptyParams, StorageKeyParams, StorageSetParams, StorageWatchParams, WatchResult,
             UnwatchParams, FetchMethod, BodyEncoding, FetchParams, FetchResult, OpenUrlParams, ToastKind, ToastParams,
             HistorySearchParams, HistoryItem, LimitParams, DownloadItem, AudioTile, AudioAction, AudioControlParams,
-            GeoPosition, PermissionParams, PermissionRequestResult,
+            GeoPosition, SystemMetrics, PermissionParams, PermissionRequestResult,
             crate::manifest::WidgetManifest, crate::manifest::WidgetKind, crate::manifest::SizeSpec,
             crate::manifest::RefreshSpec,
         );

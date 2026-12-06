@@ -38,15 +38,13 @@ describe('Integración de BaseApp y OverlayRoot (PLAN §6-§10)', () => {
     });
   });
 
-  it('renderiza las 5 tarjetas widget de referencia + Gmail, activa modo edición y muestra la barra de edición', async () => {
+  it('renderiza las tarjetas semilla reales + Gmail, activa modo edición y muestra la barra de edición', async () => {
     const user = userEvent.setup();
     render(<BaseApp />);
 
-    expect(await screen.findByText('Ingresos')).toBeInTheDocument();
-    expect(screen.getByText('Conversión')).toBeInTheDocument();
-    expect(screen.getByText('Visitas por hora')).toBeInTheDocument();
+    expect(await screen.findByText('Reloj')).toBeInTheDocument();
     expect(screen.getByText('Tareas')).toBeInTheDocument();
-    expect(screen.getByText('Actividad')).toBeInTheDocument();
+    expect(screen.getByText('Notas')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /Tarjeta: Gmail/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));
@@ -106,12 +104,12 @@ describe('Integración de BaseApp y OverlayRoot (PLAN §6-§10)', () => {
     const user = userEvent.setup();
     render(<BaseApp />);
 
-    const ingresosCard = await screen.findByRole('region', { name: /Tarjeta: Ingresos/i });
-    expect(ingresosCard).toBeInTheDocument();
+    const tareasCard = await screen.findByRole('region', { name: /Tarjeta: Tareas/i });
+    expect(tareasCard).toBeInTheDocument();
 
     act(() => {
       useStarlightStore.getState().closeCard(
-        Object.values(useStarlightStore.getState().cards).find((c) => c.title === 'Ingresos')!.id,
+        Object.values(useStarlightStore.getState().cards).find((c) => c.title === 'Tareas')!.id,
       );
     });
 
@@ -119,7 +117,7 @@ describe('Integración de BaseApp y OverlayRoot (PLAN §6-§10)', () => {
     const undoBtn = screen.getByRole('button', { name: 'Deshacer' });
     await user.click(undoBtn);
 
-    expect(await screen.findByRole('region', { name: /Tarjeta: Ingresos/i })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: /Tarjeta: Tareas/i })).toBeInTheDocument();
   });
 
   it('OverlayRoot standalone monta correctamente el recorrido inicial con los textos exactos de PLAN §10', async () => {

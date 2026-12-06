@@ -201,7 +201,7 @@ describe('Sistema de animaciones y microinteracciones (motionSystem)', () => {
   describe('BaseApp: escenario Push Back y filtro SVG #sl-gooey-filter', () => {
     it('monta #sl-gooey-filter y actualiza data-pushback / data-pushback-kind según el overlay activo', async () => {
       const { container } = render(<BaseApp />);
-      expect(await screen.findByText('Ingresos')).toBeInTheDocument();
+      expect(await screen.findByText('Tareas')).toBeInTheDocument();
 
       const filter = container.querySelector('svg.sl-svg-defs filter#sl-gooey-filter');
       expect(filter).not.toBeNull();

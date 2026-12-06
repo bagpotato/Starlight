@@ -45,7 +45,11 @@ describe('utility widgets manifests', () => {
       if (res.ok) {
         expect(res.warnings).toEqual([]);
       }
-      expect(manifest.permissions).not.toContain('system');
+      if (dir === 'monitor') {
+        expect(manifest.permissions).toContain('system');
+      } else {
+        expect(manifest.permissions).not.toContain('system');
+      }
       expect(manifest.permissions).not.toContain('system?');
       expect(manifest.permissions).not.toContain('clipboard');
       expect(manifest.permissions).not.toContain('clipboard?');
@@ -205,12 +209,13 @@ describe('utility widgets integration with MockHost', () => {
     expect(root2.querySelector('.sl-cal-note-form')).toBeNull();
   });
 
-  it('monitor renders "Datos simulados", CPU/RAM percentages, and toggles S/M/L classes on resize', async () => {
+  it('monitor renders live host telemetry, real CPU/RAM metrics, and toggles S/M/L classes on resize', async () => {
     const manifest = MANIFESTS.monitor;
     const harness = await connectToMockHost({
       manifest,
       size: { w: 3, h: 2, widthPx: 420, heightPx: 260 },
       theme: DARK_THEME,
+      systemMetrics: { cpuPercent: 37, ramUsedGb: 10.4, ramTotalGb: 32, ramPercent: 33, cores: 12 },
     });
     cleanups.push(() => harness.dispose());
 
@@ -219,8 +224,13 @@ describe('utility widgets integration with MockHost', () => {
     const unmount = await mountMonitor(root, harness.sl);
     cleanups.push(unmount);
 
-    expect(root.textContent).toContain('Datos simulados');
-    expect(root.textContent).toMatch(/\d+\s*%/);
+    expect(root.textContent).toContain('Telemetría en vivo');
+    expect(root.textContent).not.toContain('Datos simulados');
+    expect(root.textContent).toContain('37 %');
+    expect(root.textContent).toContain('33 %');
+    expect(root.textContent).toContain('10.4 / 32 GB');
+    expect(root.textContent).toContain('12 núcleos');
+    expect(root.textContent).toContain('Actualización cada 2 s');
     expect(root.classList.contains('size-m')).toBe(true);
     expect(root.querySelector('svg.sl-mon-chart-svg')).not.toBeNull();
 
@@ -233,6 +243,25 @@ describe('utility widgets integration with MockHost', () => {
     await flushAsync();
     expect(root.classList.contains('size-l')).toBe(true);
     expect(root.classList.contains('size-s')).toBe(false);
+  });
+
+  it('monitor falls back cleanly to simulated data when host reports unsupported', async () => {
+    const manifest = MANIFESTS.monitor;
+    const harness = await connectToMockHost({
+      manifest,
+      size: { w: 3, h: 2, widthPx: 420, heightPx: 260 },
+      theme: DARK_THEME,
+      systemMetrics: null,
+    });
+    cleanups.push(() => harness.dispose());
+
+    const root = document.createElement('div');
+    document.body.append(root);
+    const unmount = await mountMonitor(root, harness.sl);
+    cleanups.push(unmount);
+
+    expect(root.textContent).toContain('Datos simulados');
+    expect(root.textContent).toMatch(/\d+\s*%/);
   });
 
   it('portapapeles enforces consent gate, unlocks, adds & pins snippets, and clears history', async () => {

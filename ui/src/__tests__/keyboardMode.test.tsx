@@ -34,12 +34,12 @@ function createFixture() {
       title: 'Tareas',
       instanceSettings: {},
     },
-    'w-ingresos': {
-      id: 'w-ingresos',
+    'w-notas': {
+      id: 'w-notas',
       kind: 'widget',
-      widgetId: 'metric-ingresos',
-      title: 'Ingresos',
-      pill: 'Este mes',
+      widgetId: 'notes-pad',
+      title: 'Notas',
+      pill: 'Borrador',
       instanceSettings: {},
     },
   };
@@ -54,12 +54,12 @@ function createFixture() {
       xl: [
         { i: 'web-gmail', x: 0, y: 0, w: 6, h: 4 },
         { i: 'w-tareas', x: 6, y: 0, w: 6, h: 4 },
-        { i: 'w-ingresos', x: 0, y: 4, w: 4, h: 2 },
+        { i: 'w-notas', x: 0, y: 4, w: 4, h: 2 },
       ],
       lg: [
         { i: 'web-gmail', x: 0, y: 0, w: 6, h: 4 },
         { i: 'w-tareas', x: 6, y: 0, w: 2, h: 4 },
-        { i: 'w-ingresos', x: 0, y: 4, w: 4, h: 2 },
+        { i: 'w-notas', x: 0, y: 4, w: 4, h: 2 },
       ],
     },
   };
@@ -208,7 +208,7 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
       screen.getByRole('region', { name: 'Tarjeta: Tareas, 6 por 4' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: 'Tarjeta: Ingresos, 4 por 2' }),
+      screen.getByRole('region', { name: 'Tarjeta: Notas, 4 por 2' }),
     ).toBeInTheDocument();
   });
 
@@ -223,8 +223,8 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
     const tareasCard = screen.getByRole('region', {
       name: 'Tarjeta: Tareas, 6 por 4',
     });
-    const ingresosCard = screen.getByRole('region', {
-      name: 'Tarjeta: Ingresos, 4 por 2',
+    const notasCard = screen.getByRole('region', {
+      name: 'Tarjeta: Notas, 4 por 2',
     });
 
     gmailCard.focus();
@@ -242,8 +242,8 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
     expect(document.activeElement).toBe(gmailCard);
 
     await user.keyboard('{ArrowDown}');
-    expect(ingresosCard).toHaveAttribute('data-focused', 'true');
-    expect(document.activeElement).toBe(ingresosCard);
+    expect(notasCard).toHaveAttribute('data-focused', 'true');
+    expect(document.activeElement).toBe(notasCard);
   });
 
   it('en modo edición, Espacio levanta la tarjeta, flechas mueven, Shift+ArrowRight redimensiona y Esc cancela restaurando el layout', async () => {
@@ -450,7 +450,7 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
       cards: seed.cards,
       settings: seed.settings,
       editMode: true,
-      keyboardFocusCardId: SEED_IDS.ingresos,
+      keyboardFocusCardId: SEED_IDS.relojInicio,
       past: [],
       future: [],
     });
@@ -459,7 +459,7 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
       .getState()
       .spaces.find((s) => s.id === SEED_IDS.spaceMain)!
       .layouts.xl!.map((it) => ({ ...it }));
-    const initialIngresos = initialXl.find((it) => it.i === SEED_IDS.ingresos)!;
+    const initialReloj = initialXl.find((it) => it.i === SEED_IDS.relojInicio)!;
 
     function StoreGridHarness() {
       const space = useStarlightStore((s) => s.spaces.find((sp) => sp.id === s.activeSpaceId)!);
@@ -501,7 +501,7 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
     }
 
     render(<StoreGridHarness />);
-    const cardEl = screen.getByTestId(`store-card-${SEED_IDS.ingresos}`);
+    const cardEl = screen.getByTestId(`store-card-${SEED_IDS.relojInicio}`);
     cardEl.focus();
 
     // Lift, move right by 1 column (preview calls onLayoutChange(..., false)), then drop with Enter (commits with undoBase).
@@ -509,31 +509,31 @@ describe('Modo teclado y accesibilidad de tarjetas (PLAN §6 y §10)', () => {
     await user.keyboard('{ArrowRight}');
     await user.keyboard('{Enter}');
 
-    const movedIngresos = useStarlightStore
+    const movedReloj = useStarlightStore
       .getState()
       .spaces.find((s) => s.id === SEED_IDS.spaceMain)!
-      .layouts.xl!.find((it) => it.i === SEED_IDS.ingresos)!;
-    expect(movedIngresos.x).toBe(initialIngresos.x + 1);
+      .layouts.xl!.find((it) => it.i === SEED_IDS.relojInicio)!;
+    expect(movedReloj.x).toBe(initialReloj.x + 1);
     expect(useStarlightStore.getState().past).toHaveLength(1);
 
     // Undo must restore the pre-gesture baseline!
     useStarlightStore.getState().undo();
-    const revertedIngresos = useStarlightStore
+    const revertedReloj = useStarlightStore
       .getState()
       .spaces.find((s) => s.id === SEED_IDS.spaceMain)!
-      .layouts.xl!.find((it) => it.i === SEED_IDS.ingresos)!;
-    expect(revertedIngresos.x).toBe(initialIngresos.x);
+      .layouts.xl!.find((it) => it.i === SEED_IDS.relojInicio)!;
+    expect(revertedReloj.x).toBe(initialReloj.x);
 
     // Pointer drag/resize pattern: preview mutation with pushUndo=false followed by commit with undoBase.
-    const dragged = initialXl.map((it) => (it.i === SEED_IDS.ingresos ? { ...it, w: 6 } : it));
+    const dragged = initialXl.map((it) => (it.i === SEED_IDS.relojInicio ? { ...it, w: 6 } : it));
     useStarlightStore.getState().setSpaceLayout(SEED_IDS.spaceMain, 'xl', dragged, false);
     useStarlightStore.getState().setSpaceLayout(SEED_IDS.spaceMain, 'xl', dragged, true, initialXl);
     expect(
-      useStarlightStore.getState().spaces.find((s) => s.id === SEED_IDS.spaceMain)!.layouts.xl!.find((it) => it.i === SEED_IDS.ingresos)!.w,
+      useStarlightStore.getState().spaces.find((s) => s.id === SEED_IDS.spaceMain)!.layouts.xl!.find((it) => it.i === SEED_IDS.relojInicio)!.w,
     ).toBe(6);
     useStarlightStore.getState().undo();
     expect(
-      useStarlightStore.getState().spaces.find((s) => s.id === SEED_IDS.spaceMain)!.layouts.xl!.find((it) => it.i === SEED_IDS.ingresos)!.w,
-    ).toBe(initialIngresos.w);
+      useStarlightStore.getState().spaces.find((s) => s.id === SEED_IDS.spaceMain)!.layouts.xl!.find((it) => it.i === SEED_IDS.relojInicio)!.w,
+    ).toBe(initialReloj.w);
   });
 });

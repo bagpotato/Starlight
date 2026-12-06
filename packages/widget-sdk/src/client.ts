@@ -321,6 +321,10 @@ export class Starlight {
     current: () => this.call('geo.current', {}),
   };
 
+  readonly system = {
+    metrics: () => this.call('system.metrics', {}),
+  };
+
   readonly permissions = {
     current: (): PermissionState[] => this.#permissions,
     has: (permission: string): boolean => this.#permissions.some((p) => p.permission === permission && p.granted),

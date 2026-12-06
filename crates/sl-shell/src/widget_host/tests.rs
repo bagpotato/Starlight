@@ -45,6 +45,9 @@ fn fixture(name: &str) -> Fixture {
         net: Box::new(NoNet),
         audio: Arc::default(),
         geo: Box::new(|| Ok(GeoPosition { latitude: 40.4, longitude: -3.7, accuracy_m: 50.0 })),
+        system: Box::new(|| {
+            Ok(SystemMetrics { cpu_percent: 33.5, ram_used_gb: 8.4, ram_total_gb: 16.0, ram_percent: 52.5, cores: 8 })
+        }),
         fetch_pool: None,
     });
     Fixture { dir, core }
@@ -248,6 +251,9 @@ fn broker_over_ipc_with_permission_prompt() {
     let out = fx.core.take_out();
     assert!(out.iter().any(|d| matches!(d, WDone::Event(Event::WidgetToast(t)) if t.card_id == "card-1" && t.message == "Hola")));
     assert!(out.iter().any(|d| matches!(d, WDone::Event(Event::WidgetOpenUrl(u)) if u.url == "https://example.com/")));
+    // Undeclared `system` permission is denied.
+    let r = msg(&mut fx, "card-1", json!({"type":"call","id":12,"method":"system.metrics"}));
+    assert_eq!(r["error"]["code"], "permissionDenied");
 
     // Closed: calls fail; disabled: cannot be opened; list works.
     fx.core.handle(Method::WidgetClose(WidgetCardParams { card_id: "card-1".into() })).unwrap();
@@ -515,4 +521,36 @@ mod pool {
         let err = broker.begin_fetch("card-dev.fast", 8, Some(json!({"url":"https://slow.example.com/x"}))).unwrap_err();
         assert_eq!(err.code, sl_widgets::ErrorCode::PermissionDenied);
     }
+}
+
+#[test]
+fn system_metrics_over_ipc_with_permission() {
+    let mut fx = fixture("sys-ipc");
+    let src = fx.dir.join("src");
+    let mut f = files("1.0.0", None);
+    f.insert(
+        "manifest.json".to_owned(),
+        serde_json::to_vec(&json!({
+            "id": "dev.test.w", "name": "Monitor", "version": "1.0.0", "apiVersion": 1, "entry": "dist/index.js",
+            "permissions": ["system"], "size": {"default": [2, 2]}
+        }))
+        .unwrap(),
+    );
+    write_folder(&src, &f);
+    set_dev(&mut fx, true);
+    install(&mut fx, WidgetInstallSource::Folder, &src).unwrap();
+    open(&mut fx, "card-sys");
+    let r = msg(&mut fx, "card-sys", json!({"type":"call","id":1,"method":"system.metrics"}));
+    assert_eq!(r["value"], json!({"cpuPercent": 33.5, "ramUsedGb": 8.4, "ramTotalGb": 16.0, "ramPercent": 52.5, "cores": 8}));
+}
+
+#[test]
+fn win32_system_metrics_returns_real_values() {
+    let mut sampler = SystemMetricsSampler::new();
+    let m = sampler.sample().unwrap();
+    assert!((0.0..=100.0).contains(&m.cpu_percent), "cpu_percent={}", m.cpu_percent);
+    assert!(m.ram_total_gb > 0.0, "ram_total_gb={}", m.ram_total_gb);
+    assert!((0.0..=m.ram_total_gb + 0.1).contains(&m.ram_used_gb), "ram_used_gb={}", m.ram_used_gb);
+    assert!((0.0..=100.0).contains(&m.ram_percent), "ram_percent={}", m.ram_percent);
+    assert!(m.cores >= 1, "cores={}", m.cores);
 }

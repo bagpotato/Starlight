@@ -37,7 +37,7 @@ function makeCard(id: CardId, kind: CardKind): Card {
   return {
     id,
     kind: 'widget',
-    widgetId: 'metric-ingresos',
+    widgetId: 'notes-pad',
     title: id,
     instanceSettings: {},
   };

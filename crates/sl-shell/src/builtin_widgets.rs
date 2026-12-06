@@ -1,4 +1,4 @@
-//! Factory widgets (PLAN.md §8.1): the nine `.slw` packages built by
+//! Factory widgets (PLAN.md §8.1): the eight `.slw` packages built by
 //! `packages/widgets-builtin` are installed at startup through the normal widget host path
 //! ([`WidgetCore::install_verified`]: signer pin check → copy under the widgets root → sl-core
 //! record → mount), on the widget worker thread, before it serves any call.
@@ -46,6 +46,8 @@ pub const RESERVED_PREFIX: &str = "starlight.builtin.";
 pub const BUILTIN_DIR_NAME: &str = "widgets-builtin";
 /// `{ id: version }`: factory widgets already seeded (host-owned `sl.*` key).
 pub const SEEDED_KEY: &str = "sl.widgets.builtin";
+/// Retired factory widget IDs automatically uninstalled on startup (if unsigned).
+pub const RETIRED_BUILTINS: &[&str] = &["starlight.builtin.rss"];
 /// At most this many factory packages are considered.
 const MAX_BUILTINS: usize = 64;
 
@@ -223,6 +225,18 @@ pub fn seed(core: &mut WidgetCore, dir: &Path) -> SeedReport {
     let mut seeded = read_seeded();
     let before = seeded.clone();
     let mut report = SeedReport::default();
+    for id in RETIRED_BUILTINS {
+        let installed = store.lock().unwrap_or_else(|e| e.into_inner()).widget_packages().get(id).ok().flatten();
+        if installed.is_some() && matches!(core.installed_pin(id), Ok(None)) {
+            if let Err(e) = core.handle(sl_ipc::Method::WidgetsUninstall(sl_ipc::WidgetIdParams { id: (*id).to_owned() })) {
+                tracing::warn!(widget = %id, "widget integrado retirado no desinstalado: {}", e.message);
+            } else {
+                seeded.remove(*id);
+            }
+        } else if installed.is_none() {
+            seeded.remove(*id);
+        }
+    }
     for path in discover(dir) {
         let pkg = match load(dir, &path) {
             Ok(p) => p,
@@ -313,7 +327,7 @@ mod tests {
     use serde_json::json;
     use sl_core::Store;
     use sl_ipc::{Method, WidgetDeveloperModeParams, WidgetIdParams, WidgetInstallSource};
-    use sl_widgets::rpc::{GeoPosition, RpcError as WRpcError};
+    use sl_widgets::rpc::{GeoPosition, RpcError as WRpcError, SystemMetrics};
     use sl_widgets::{HopRequest, HopResponse, NetIo, sign_package, write_slw};
 
     use super::*;
@@ -355,6 +369,9 @@ mod tests {
                 net: Box::new(NoNet),
                 audio: Arc::default(),
                 geo: Box::new(|| Ok(GeoPosition { latitude: 0.0, longitude: 0.0, accuracy_m: 1.0 })),
+                system: Box::new(|| {
+                    Ok(SystemMetrics { cpu_percent: 10.0, ram_used_gb: 4.0, ram_total_gb: 16.0, ram_percent: 25.0, cores: 8 })
+                }),
                 fetch_pool: None,
             });
             Self { dir, core }
@@ -399,19 +416,43 @@ mod tests {
     fn factory_packages_install_once_and_are_idempotent() {
         let mut fx = Fx::new("factory");
         let dir = usable_dir(&workspace_release_dir()).expect("packages/widgets-builtin/release");
-        assert_eq!(discover(&dir).len(), 9, "the nine factory .slw files");
+        assert_eq!(discover(&dir).len(), 8, "the eight factory .slw files");
         let r = seed(&mut fx.core, &dir);
-        assert_eq!((r.installed.len(), r.upgraded.len(), r.failed), (9, 0, 0), "{r:?}");
+        assert_eq!((r.installed.len(), r.upgraded.len(), r.failed), (8, 0, 0), "{r:?}");
         let state = fx.core.list_state();
-        assert_eq!(state.packages.len(), 9);
+        assert_eq!(state.packages.len(), 8);
         assert!(state.packages.iter().all(|p| p.enabled && p.signer.is_none() && is_reserved(&p.id)));
-        for name in ["buscador", "calendario", "descargas", "marcadores", "monitor", "musica", "portapapeles", "rss", "tiempo"] {
+        for name in ["buscador", "calendario", "descargas", "marcadores", "monitor", "musica", "portapapeles", "tiempo"] {
             assert!(state.packages.iter().any(|p| p.id == format!("{RESERVED_PREFIX}{name}")), "{name}");
         }
         // Second start: nothing reinstalled.
         let r = seed(&mut fx.core, &dir);
-        assert_eq!(r, SeedReport { installed: vec![], upgraded: vec![], unchanged: 9, failed: 0 });
+        assert_eq!(r, SeedReport { installed: vec![], upgraded: vec![], unchanged: 8, failed: 0 });
         assert!(fx.core.take_out().is_empty(), "no startup events left behind");
+    }
+
+    #[test]
+    fn retired_builtins_are_uninstalled_automatically() {
+        let mut fx = Fx::new("retired");
+        let b = fx.builtin();
+        slw(&b, "starlight.builtin.rss", "1.0.1", None, None);
+        assert_eq!(seed(&mut fx.core, &b).installed, vec!["starlight.builtin.rss".to_owned()]);
+        assert!(fx.versions().contains_key("starlight.builtin.rss"));
+
+        // Running seed again checks RETIRED_BUILTINS and removes unsigned factory RSS.
+        clear(&b);
+        seed(&mut fx.core, &b);
+        assert!(!fx.versions().contains_key("starlight.builtin.rss"));
+
+        // A developer-signed package sharing the retired id is never touched.
+        let key = SigningKey::from_bytes(&[9; 32]);
+        std::fs::write(fx.dir.join("data").join(DEV_KEYS_FILE), format!("{}\n", B64.encode(key.verifying_key().as_bytes())))
+            .unwrap();
+        fx.core.handle(Method::WidgetsSetDeveloperMode(WidgetDeveloperModeParams { on: true })).unwrap();
+        let dev = slw(&fx.dir.join("user"), "starlight.builtin.rss", "1.0.1", Some(&key), None);
+        fx.core.install(WidgetInstallSource::Slw, &dev).unwrap();
+        seed(&mut fx.core, &b);
+        assert!(fx.versions().contains_key("starlight.builtin.rss"));
     }
 
     #[test]

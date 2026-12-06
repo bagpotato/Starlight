@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Builds the Windows MSI installer for Starlight (per-user x64, embedded CAB).
 
@@ -74,19 +74,56 @@ function Find-WixExe {
 }
 
 $WixExe = Find-WixExe
+
+function Find-WixUiExtension($wixPath) {
+    $wixRoot = Split-Path -Parent (Split-Path -Parent $wixPath)
+    $parent1 = if ($wixRoot) { Split-Path -Parent $wixRoot } else { $null }
+    $parent2 = if ($parent1) { Split-Path -Parent $parent1 } else { $null }
+    $searchRoots = @(
+        $wixRoot,
+        $parent1,
+        $parent2,
+        "${env:USERPROFILE}\.wix"
+    )
+    foreach ($r in $searchRoots) {
+        if ($r -and (Test-Path $r)) {
+            $hit = Get-ChildItem -Path $r -Recurse -Filter "WixToolset.UI.wixext.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($hit) { return $hit.FullName }
+        }
+    }
+    return $null
+}
+
+$UiExt = Find-WixUiExtension $WixExe
 New-Item -ItemType Directory -Force $Out | Out-Null
 $OutMsi = Join-Path $Out "Starlight-$Version-x64.msi"
 $IconPath = Join-Path $Root "brand\windows\starlight.ico"
+$DialogBmp = Join-Path $Root "brand\installer\wix-dialog.bmp"
+$BannerBmp = Join-Path $Root "brand\installer\wix-banner.bmp"
+$LicenseRtf = Join-Path $Installer "license.rtf"
 $WxsPath = Join-Path $Installer "starlight.wxs"
 
+foreach ($asset in @($DialogBmp, $BannerBmp, $LicenseRtf)) {
+    if (-not (Test-Path $asset)) { throw "Falta el recurso visual del instalador: $asset" }
+}
+
 Write-Host "==> Compilando MSI con $WixExe -> $OutMsi" -ForegroundColor Cyan
-& $WixExe build `
-    -arch x64 `
-    -d "Version=$MsiVersion" `
-    -d "StageDir=$Stage" `
-    -d "IconPath=$IconPath" `
-    -o $OutMsi `
+$wixArgs = @(
+    "build",
+    "-arch", "x64",
+    "-d", "Version=$MsiVersion",
+    "-d", "StageDir=$Stage",
+    "-d", "IconPath=$IconPath",
+    "-d", "DialogBmp=$DialogBmp",
+    "-d", "BannerBmp=$BannerBmp",
+    "-d", "LicenseRtf=$LicenseRtf",
+    "-o", $OutMsi,
     $WxsPath
+)
+if ($UiExt) {
+    $wixArgs = @("build", "-ext", $UiExt) + $wixArgs[1..($wixArgs.Length - 1)]
+}
+& $WixExe @wixArgs
 
 if ($LASTEXITCODE -ne 0) {
     throw "wix build falló con código $LASTEXITCODE"

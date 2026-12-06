@@ -1,4 +1,5 @@
 import { DEFAULT_EDIT_GRID } from '../grid/editGridConfig';
+import { DEFAULT_STAR_VID_ID, getStarVidById, STAR_VIDS, TYPE_GARDEN_URL } from '../theme/starVids';
 import { DEFAULT_PROFILE_ID, type AppSettings, type Card, type PersistedState, type Space } from '../types/model';
 
 export function generateUuidV4(): string {
@@ -23,17 +24,15 @@ export const SEED_IDS = {
   spaceWork: '11111111-1111-4111-8111-111111111102',
   spaceEmpty: '11111111-1111-4111-8111-111111111103',
   profilePrivate: '22222222-2222-4222-8222-222222222201',
-  ingresos: '33333333-3333-4333-8333-333333333301',
-  conversion: '33333333-3333-4333-8333-333333333302',
-  visitas: '33333333-3333-4333-8333-333333333303',
   tareas: '33333333-3333-4333-8333-333333333304',
-  actividad: '33333333-3333-4333-8333-333333333305',
   webMail: '33333333-3333-4333-8333-333333333306',
   webGithub: '33333333-3333-4333-8333-333333333307',
   webDocs: '33333333-3333-4333-8333-333333333308',
   notas: '33333333-3333-4333-8333-333333333309',
   reloj: '33333333-3333-4333-8333-333333333310',
   groupRef: '33333333-3333-4333-8333-333333333311',
+  relojInicio: '33333333-3333-4333-8333-333333333312',
+  notasInicio: '33333333-3333-4333-8333-333333333313',
 } as const;
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -67,41 +66,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export function createSeedState(): PersistedState {
   const cards: Record<string, Card> = {
-    [SEED_IDS.ingresos]: {
-      id: SEED_IDS.ingresos,
+    [SEED_IDS.relojInicio]: {
+      id: SEED_IDS.relojInicio,
       kind: 'widget',
-      widgetId: 'metric-ingresos',
-      title: 'Ingresos',
-      pill: 'Este mes',
-      instanceSettings: {
-        value: '$ 48.920',
-        delta: '+12,4 %',
-        comparison: 'vs. mes anterior',
-        series: [28, 34, 30, 33, 27, 29, 32, 33, 41, 37, 43, 48, 51, 45],
-      },
-    },
-    [SEED_IDS.conversion]: {
-      id: SEED_IDS.conversion,
-      kind: 'widget',
-      widgetId: 'ring-conversion',
-      title: 'Conversión',
-      instanceSettings: {
-        percent: 68,
-      },
-    },
-    [SEED_IDS.visitas]: {
-      id: SEED_IDS.visitas,
-      kind: 'widget',
-      widgetId: 'bars-visitas',
-      title: 'Visitas por hora',
-      pill: 'Hoy',
-      instanceSettings: {
-        activeHour: 13,
-        values: [
-          16, 26, 20, 32, 42, 46, 56, 62, 58, 66, 72, 74,
-          68, 86, 72, 66, 60, 50, 48, 44, 36, 28, 30, 18,
-        ],
-      },
+      widgetId: 'clock-world',
+      title: 'Reloj',
+      pill: 'Local',
+      instanceSettings: {},
     },
     [SEED_IDS.tareas]: {
       id: SEED_IDS.tareas,
@@ -110,19 +81,21 @@ export function createSeedState(): PersistedState {
       title: 'Tareas',
       instanceSettings: {
         items: [
-          { id: 't1', text: 'Revisar las métricas de la semana', done: true },
-          { id: 't2', text: 'Responder las solicitudes de soporte', done: true },
-          { id: 't3', text: 'Actualizar la documentación', done: false },
+          { id: 't1', text: 'Organizar el espacio inicial', done: true },
+          { id: 't2', text: 'Fijar las tarjetas importantes', done: false },
+          { id: 't3', text: 'Explorar la galería de widgets', done: false },
         ],
       },
     },
-    [SEED_IDS.actividad]: {
-      id: SEED_IDS.actividad,
+    [SEED_IDS.notasInicio]: {
+      id: SEED_IDS.notasInicio,
       kind: 'widget',
-      widgetId: 'heatmap-actividad',
-      title: 'Actividad',
-      pill: 'Por semana',
-      instanceSettings: {},
+      widgetId: 'notes-pad',
+      title: 'Notas',
+      pill: 'Borrador',
+      instanceSettings: {
+        text: 'Apuntes rápidos de Inicio.',
+      },
     },
     [SEED_IDS.webMail]: {
       id: SEED_IDS.webMail,
@@ -174,31 +147,31 @@ export function createSeedState(): PersistedState {
     },
   };
 
+  const mainVid = getStarVidById(DEFAULT_STAR_VID_ID) ?? STAR_VIDS[0]!;
+  const workVid = STAR_VIDS[1] ?? mainVid;
+  const exploreVid = STAR_VIDS[6] ?? STAR_VIDS[2] ?? mainVid;
+
   const spaces: Space[] = [
     {
       id: SEED_IDS.spaceMain,
       profileId: DEFAULT_PROFILE_ID,
       name: 'Inicio',
-      accent: '#2F66F5',
+      accent: mainVid.palette.accent,
       order: 0,
-      wallpaper: { kind: 'mica' },
-      pinnedCardIds: [SEED_IDS.ingresos, SEED_IDS.tareas],
+      wallpaper: { kind: 'video', value: mainVid.id, autoRotate: false, rotateSeconds: 30 },
+      pinnedCardIds: [SEED_IDS.tareas],
       layouts: {
         xl: [
-          { i: SEED_IDS.ingresos, x: 0, y: 0, w: 4, h: 2 },
-          { i: SEED_IDS.conversion, x: 9, y: 0, w: 3, h: 2 },
-          { i: SEED_IDS.visitas, x: 0, y: 2, w: 5, h: 2 },
-          { i: SEED_IDS.tareas, x: 6, y: 2, w: 6, h: 2 },
-          { i: SEED_IDS.actividad, x: 0, y: 4, w: 6, h: 2 },
-          { i: SEED_IDS.webMail, x: 6, y: 4, w: 6, h: 4 },
+          { i: SEED_IDS.relojInicio, x: 0, y: 0, w: 3, h: 2 },
+          { i: SEED_IDS.tareas, x: 3, y: 0, w: 5, h: 2 },
+          { i: SEED_IDS.notasInicio, x: 8, y: 0, w: 4, h: 2 },
+          { i: SEED_IDS.webMail, x: 0, y: 2, w: 6, h: 4 },
         ],
         lg: [
-          { i: SEED_IDS.ingresos, x: 0, y: 0, w: 4, h: 2 },
-          { i: SEED_IDS.conversion, x: 5, y: 0, w: 3, h: 2 },
-          { i: SEED_IDS.visitas, x: 0, y: 2, w: 4, h: 2 },
-          { i: SEED_IDS.tareas, x: 4, y: 2, w: 4, h: 2 },
-          { i: SEED_IDS.actividad, x: 0, y: 4, w: 4, h: 2 },
-          { i: SEED_IDS.webMail, x: 4, y: 4, w: 4, h: 3 },
+          { i: SEED_IDS.relojInicio, x: 0, y: 0, w: 3, h: 2 },
+          { i: SEED_IDS.tareas, x: 3, y: 0, w: 5, h: 2 },
+          { i: SEED_IDS.notasInicio, x: 0, y: 2, w: 4, h: 2 },
+          { i: SEED_IDS.webMail, x: 4, y: 2, w: 4, h: 3 },
         ],
       },
     },
@@ -206,9 +179,9 @@ export function createSeedState(): PersistedState {
       id: SEED_IDS.spaceWork,
       profileId: DEFAULT_PROFILE_ID,
       name: 'Desarrollo',
-      accent: '#4F46E5',
+      accent: workVid.palette.accent,
       order: 1,
-      wallpaper: { kind: 'acrylic' },
+      wallpaper: { kind: 'video', value: workVid.id, autoRotate: false, rotateSeconds: 30 },
       pinnedCardIds: [SEED_IDS.webGithub],
       layouts: {
         xl: [
@@ -222,9 +195,9 @@ export function createSeedState(): PersistedState {
       id: SEED_IDS.spaceEmpty,
       profileId: DEFAULT_PROFILE_ID,
       name: 'Explorar',
-      accent: '#0E9F6E',
+      accent: exploreVid.palette.accent,
       order: 2,
-      wallpaper: { kind: 'mica' },
+      wallpaper: { kind: 'video', value: exploreVid.id, autoRotate: false, rotateSeconds: 30 },
       layouts: {
         xl: [],
       },
@@ -254,6 +227,7 @@ export function createSeedState(): PersistedState {
       { id: 'b2', url: 'https://github.com/', title: 'GitHub', folder: 'Desarrollo', createdAt: now - 86400000 * 4 },
       { id: 'b3', url: 'https://developer.mozilla.org/es/', title: 'MDN Web Docs', folder: 'Desarrollo', createdAt: now - 86400000 * 3 },
       { id: 'b4', url: 'https://news.ycombinator.com/', title: 'Hacker News', folder: 'Lectura', createdAt: now - 86400000 * 2 },
+      { id: 'b5', url: TYPE_GARDEN_URL, title: 'Type Garden — Fondos animados', folder: 'Diseño', createdAt: now - 86400000 },
     ],
     downloads: [
       {

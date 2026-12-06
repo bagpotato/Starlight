@@ -35,12 +35,14 @@ export interface LayoutItem {
   h: number;
 }
 
-export type WallpaperKind = 'mica' | 'acrylic' | 'solid' | 'gradient' | 'image';
+export type WallpaperKind = 'mica' | 'acrylic' | 'solid' | 'gradient' | 'image' | 'video';
 
 export interface WallpaperConfig {
   kind: WallpaperKind;
-  value?: string; // color hex, CSS gradient, or image URL/data-url
+  value?: string; // color hex, CSS gradient, image URL/data-url, or StarVid id
   opacity?: number;
+  autoRotate?: boolean;
+  rotateSeconds?: number;
 }
 
 export interface Space {

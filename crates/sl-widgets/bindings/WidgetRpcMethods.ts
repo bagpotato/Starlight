@@ -16,6 +16,7 @@ import type { PermissionState } from "./PermissionState";
 import type { StorageKeyParams } from "./StorageKeyParams";
 import type { StorageSetParams } from "./StorageSetParams";
 import type { StorageWatchParams } from "./StorageWatchParams";
+import type { SystemMetrics } from "./SystemMetrics";
 import type { ToastParams } from "./ToastParams";
 import type { UnwatchParams } from "./UnwatchParams";
 import type { WatchResult } from "./WatchResult";
@@ -37,6 +38,7 @@ export type WidgetRpcMethods = {
   "browser.audio.list": { params: EmptyParams; result: Array<AudioTile> };
   "browser.audio.control": { params: AudioControlParams; result: null };
   "geo.current": { params: EmptyParams; result: GeoPosition };
+  "system.metrics": { params: EmptyParams; result: SystemMetrics };
   "permissions.query": { params: EmptyParams; result: Array<PermissionState> };
   "permissions.request": { params: PermissionParams; result: PermissionRequestResult };
 };

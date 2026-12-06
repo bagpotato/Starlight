@@ -51,7 +51,7 @@ export interface TitleBarProps {
   rightSlot?: React.ReactNode;
 }
 
-export function TitleBar({
+export const TitleBar = React.memo(function TitleBar({
   activeSpace,
   editMode,
   railOpen,
@@ -336,4 +336,4 @@ export function TitleBar({
       </div>
     </header>
   );
-}
+});

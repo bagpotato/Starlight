@@ -21,7 +21,9 @@
     pointer-events: none;
   }
 
-  /* Push Back 3D perspective stage behind open overlays */
+  /* Push Back 3D perspective stage behind open overlays.
+   * Keep `will-change` off the resting stage so it does not create a CSS
+   * Backdrop Root that blocks `backdrop-filter` from sampling <VideoWallpaper>. */
   .sl-app-stage {
     flex: 1 1 auto;
     min-height: 0;
@@ -30,11 +32,14 @@
     flex-direction: column;
     overflow: hidden;
     transform-origin: center top;
-    will-change: transform, opacity;
     transition:
       transform 280ms var(--sl-ease-pushback),
       opacity 220ms var(--sl-ease-pushback),
       border-radius 280ms var(--sl-ease-pushback);
+  }
+
+  .sl-app-stage[data-pushback='true'] {
+    will-change: transform, opacity;
   }
 
   .sl-app-stage[data-pushback='true'][data-pushback-kind='sheet'] {

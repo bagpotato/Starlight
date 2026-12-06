@@ -1,0 +1,408 @@
+/* Optical Liquid Glass — Snell refraction, chromatic dispersion & Fresnel rim (zero gaussian filtering) */
+
+:root {
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
+.sl-liquid-glass-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] {
+  --lg-x: 24%;
+  --lg-y: 16%;
+  --lg-active: 0;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-color: color-mix(in oklab, #ffffff 42%, var(--sl-border));
+
+  /* Pure optical refraction + slight chroma boost; crystal-clear center */
+  backdrop-filter: var(--sl-lg-filter, none) saturate(1.42) contrast(1.04) brightness(1.04);
+  -webkit-backdrop-filter: var(--sl-lg-filter, none) saturate(1.42) contrast(1.04) brightness(1.04);
+
+  /* Ultra-clear translucent optical crystal tint (bezel stays crystal-clear; gentle center reading clarity) */
+  background-color: rgba(255, 255, 255, 0.1);
+  background-color: color-mix(in oklab, var(--sl-card) 12%, transparent);
+  background-image:
+    radial-gradient(
+      ellipse 68% 58% at 50% 50%,
+      color-mix(in oklab, var(--sl-card) 26%, transparent) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      152deg var(--in-oklab),
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.03) 48%,
+      rgba(255, 255, 255, 0.12) 100%
+    );
+
+  /* Multi-layer optical rim highlights + layered elevation shadows */
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 26px rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    0 10px 26px -8px rgba(15, 23, 42, 0.16),
+    0 28px 64px -18px rgba(15, 23, 42, 0.22);
+}
+
+/* Boost gentle center readability when light theme sits over a dark-toned animated garden, keeping bezel crystal-clear */
+:root[data-theme='light'][data-video-tone='dark'] .sl-empty-space-card[data-liquid-glass='true'] {
+  background-color: rgba(255, 255, 255, 0.18);
+  background-color: color-mix(in oklab, var(--sl-card) 20%, transparent);
+  background-image:
+    radial-gradient(
+      ellipse 70% 60% at 50% 50%,
+      color-mix(in oklab, var(--sl-card) 56%, transparent) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      152deg var(--in-oklab),
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.06) 50%,
+      rgba(255, 255, 255, 0.16) 100%
+    );
+}
+
+/* Dark theme crystal tint */
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] {
+  border-color: rgba(255, 255, 255, 0.22);
+  border-color: color-mix(in oklab, #ffffff 22%, var(--sl-border-strong));
+  backdrop-filter: var(--sl-lg-filter, none) saturate(1.48) contrast(1.06) brightness(0.94);
+  -webkit-backdrop-filter: var(--sl-lg-filter, none) saturate(1.48) contrast(1.06) brightness(0.94);
+  background-color: rgba(10, 14, 28, 0.14);
+  background-color: color-mix(in oklab, var(--sl-card) 16%, transparent);
+  background-image:
+    radial-gradient(
+      ellipse 68% 58% at 50% 50%,
+      color-mix(in oklab, var(--sl-canvas) 32%, transparent) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      152deg var(--in-oklab),
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.02) 45%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 28px rgba(255, 255, 255, 0.07),
+    0 2px 4px rgba(0, 0, 0, 0.24),
+    0 14px 34px -8px rgba(0, 0, 0, 0.42),
+    0 34px 72px -16px rgba(0, 0, 0, 0.54);
+}
+
+/* Dark theme over a bright-toned parchment garden: protect white ink AA legibility */
+:root[data-theme='dark'][data-video-tone='light'] .sl-empty-space-card[data-liquid-glass='true'] {
+  background-color: rgba(12, 16, 28, 0.46);
+  background-color: color-mix(in oklab, var(--sl-card) 48%, transparent);
+}
+
+/* Fresnel caustic & live pointer specular highlight (scoped inside isolation: isolate) */
+.sl-empty-space-card[data-liquid-glass='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(
+      circle 220px at var(--lg-x) var(--lg-y),
+      rgba(255, 255, 255, calc(0.32 * var(--lg-active))) 0%,
+      rgba(255, 255, 255, calc(0.1 * var(--lg-active))) 42%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 70% 38% at 18% 6%,
+      rgba(255, 255, 255, 0.34) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 56% 32% at 84% 96%,
+      color-mix(in oklab, var(--sl-accent) 20%, rgba(255, 255, 255, 0.18)) 0%,
+      transparent 70%
+    );
+  transition: opacity 220ms var(--sl-motion-ease);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true']::before {
+  background-image:
+    radial-gradient(
+      circle 220px at var(--lg-x) var(--lg-y),
+      rgba(255, 255, 255, calc(0.24 * var(--lg-active))) 0%,
+      rgba(255, 255, 255, calc(0.07 * var(--lg-active))) 44%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 70% 38% at 18% 6%,
+      rgba(255, 255, 255, 0.2) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 56% 32% at 84% 96%,
+      color-mix(in oklab, var(--sl-accent) 24%, rgba(255, 255, 255, 0.12)) 0%,
+      transparent 70%
+    );
+}
+
+/* Razor-sharp 1px optical bevel rim via mask-composite: exclude */
+.sl-empty-space-card[data-liquid-glass='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.32) 34%,
+    rgba(255, 255, 255, 0.1) 56%,
+    color-mix(in oklab, var(--sl-accent) 36%, rgba(255, 255, 255, 0.62)) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true']::after {
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(255, 255, 255, 0.18) 36%,
+    rgba(255, 255, 255, 0.06) 58%,
+    color-mix(in oklab, var(--sl-accent) 44%, rgba(255, 255, 255, 0.36)) 100%
+  );
+}
+
+/* Keep card content above optical sheen overlays */
+.sl-empty-space-card[data-liquid-glass='true'] > * {
+  position: relative;
+  z-index: 3;
+}
+
+/* Sculpted crystal constellation emblem */
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-constellation {
+  background: rgba(255, 255, 255, 0.36);
+  background: color-mix(in oklab, var(--sl-card) 42%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.54);
+  border-color: color-mix(in oklab, #ffffff 48%, var(--sl-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 4px 12px -4px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-constellation {
+  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in oklab, var(--sl-card) 46%, transparent);
+  border-color: color-mix(in oklab, #ffffff 22%, var(--sl-border-strong));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 14px -4px rgba(0, 0, 0, 0.42);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-cell:not([data-lit='true']) {
+  background: rgba(23, 32, 51, 0.14);
+  background: color-mix(in oklab, var(--sl-ink) 16%, transparent);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-cell:not([data-lit='true']) {
+  background: rgba(230, 236, 248, 0.18);
+  background: color-mix(in oklab, var(--sl-ink) 20%, transparent);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-cell[data-lit='true'] {
+  background: var(--sl-accent);
+  opacity: 0.96;
+  box-shadow: 0 0 10px -1px color-mix(in oklab, var(--sl-accent) 72%, transparent);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-cell[data-lit='true'] {
+  background: var(--sl-accent);
+  opacity: 1;
+  box-shadow: 0 0 12px -1px color-mix(in oklab, var(--sl-accent) 82%, transparent);
+}
+
+/* Crisp AA typography with subtle crystal reading plate (zero gaussian filtering; outer bevel stays ultra-clear) */
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-copy {
+  padding: 9px 15px;
+  border-radius: 14px;
+  font-weight: 600;
+  color: var(--sl-ink);
+  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in oklab, var(--sl-card) 74%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-color: color-mix(in oklab, #ffffff 56%, var(--sl-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 2px 10px -4px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-copy {
+  color: #f3f6ff;
+  background: rgba(12, 18, 34, 0.62);
+  background: color-mix(in oklab, var(--sl-canvas) 64%, transparent);
+  border-color: color-mix(in oklab, #ffffff 18%, var(--sl-border-strong));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 12px -4px rgba(0, 0, 0, 0.36);
+}
+
+/* Carved crystal input well */
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-input-wrap {
+  background: rgba(255, 255, 255, 0.68);
+  background: color-mix(in oklab, var(--sl-card) 72%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  border-color: color-mix(in oklab, #ffffff 50%, var(--sl-border-strong));
+  color: var(--sl-ink-soft);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 8px -3px rgba(15, 23, 42, 0.08);
+  transition:
+    border-color var(--sl-motion-fast) var(--sl-motion-ease),
+    background-color var(--sl-motion-fast) var(--sl-motion-ease),
+    box-shadow var(--sl-motion-fast) var(--sl-motion-ease);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-input-wrap {
+  background: rgba(12, 18, 34, 0.64);
+  background: color-mix(in oklab, var(--sl-canvas) 68%, transparent);
+  border-color: color-mix(in oklab, #ffffff 22%, var(--sl-border-strong));
+  color: var(--sl-ink-soft);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-input-wrap:focus-within {
+  border-color: var(--sl-accent);
+  background: rgba(255, 255, 255, 0.88);
+  background: color-mix(in oklab, var(--sl-card) 90%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--sl-accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-input-wrap:focus-within {
+  background: rgba(16, 22, 42, 0.84);
+  background: color-mix(in oklab, var(--sl-card) 86%, transparent);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-input::placeholder {
+  color: var(--sl-ink-soft);
+  opacity: 0.92;
+}
+
+/* Jewel-like primary crystal CTA button */
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-submit {
+  background: var(--sl-accent);
+  background: linear-gradient(
+    180deg var(--in-oklab),
+    color-mix(in oklab, var(--sl-accent) 88%, #ffffff 12%) 0%,
+    var(--sl-accent) 100%
+  );
+  color: #ffffff;
+  color: contrast-color(var(--sl-accent));
+  border: 1px solid color-mix(in oklab, #ffffff 34%, var(--sl-accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 14px -4px color-mix(in oklab, var(--sl-accent) 58%, transparent);
+  transition:
+    filter var(--sl-motion-fast) var(--sl-motion-ease),
+    transform var(--sl-motion-fast) var(--sl-motion-ease),
+    box-shadow var(--sl-motion-fast) var(--sl-motion-ease);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-submit:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.54),
+    0 8px 20px -4px color-mix(in oklab, var(--sl-accent) 66%, transparent);
+}
+
+/* Sculpted translucent crystal secondary buttons */
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn {
+  background: rgba(255, 255, 255, 0.58);
+  background: color-mix(in oklab, var(--sl-card) 64%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-color: color-mix(in oklab, #ffffff 48%, var(--sl-border-strong));
+  color: var(--sl-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 8px -3px rgba(15, 23, 42, 0.12);
+  transition:
+    background-color var(--sl-motion-fast) var(--sl-motion-ease),
+    border-color var(--sl-motion-fast) var(--sl-motion-ease),
+    color var(--sl-motion-fast) var(--sl-motion-ease),
+    transform var(--sl-motion-fast) var(--sl-motion-ease);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn {
+  background: rgba(20, 28, 50, 0.56);
+  background: color-mix(in oklab, var(--sl-card) 62%, transparent);
+  border-color: color-mix(in oklab, #ffffff 22%, var(--sl-border-strong));
+  color: #eef3ff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 10px -3px rgba(0, 0, 0, 0.36);
+}
+
+.sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.78);
+  background: color-mix(in oklab, var(--sl-accent) 18%, color-mix(in oklab, var(--sl-card) 82%, transparent));
+  border-color: var(--sl-accent);
+  color: var(--sl-ink);
+  transform: translateY(-1px);
+}
+
+:root[data-theme='dark'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn:hover {
+  background: color-mix(in oklab, var(--sl-accent) 26%, color-mix(in oklab, var(--sl-card) 74%, transparent));
+  border-color: var(--sl-accent);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-empty-space-card[data-liquid-glass='true']::before {
+    --lg-active: 0;
+  }
+  .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-submit:hover,
+  .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn:hover {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-empty-space-card[data-liquid-glass='true']::before {
+  --lg-active: 0;
+}
+
+:root[data-reduce-motion='true'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-submit:hover,
+:root[data-reduce-motion='true'] .sl-empty-space-card[data-liquid-glass='true'] .sl-empty-secondary-btn:hover {
+  transform: none;
+}

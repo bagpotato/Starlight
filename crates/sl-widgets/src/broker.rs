@@ -48,6 +48,9 @@ pub trait HostServices: NetIo {
     fn geolocation(&mut self) -> Result<GeoPosition, RpcError> {
         Err(RpcError::unsupported())
     }
+    fn system_metrics(&mut self) -> Result<SystemMetrics, RpcError> {
+        Err(RpcError::unsupported())
+    }
 }
 
 /// Token bucket: `capacity` calls, refilled at one per `refill_ms`.
@@ -449,6 +452,7 @@ impl Broker {
             "browser.downloads.list" => Some(Permission::Downloads),
             "browser.audio.list" | "browser.audio.control" => Some(Permission::Audio),
             "geo.current" => Some(Permission::Geolocation),
+            "system.metrics" => Some(Permission::System),
             "net.fetch" | "settings.get" | "theme.tokens" | "ui.openUrl" | "ui.toast" | "permissions.query"
             | "permissions.request" => None,
             _ => return Err(RpcError::new(ErrorCode::UnknownMethod, format!("unknown method `{method}`"))),
@@ -615,6 +619,10 @@ impl Broker {
                     return Err(RpcError::new(ErrorCode::RateLimited, "geolocation is rate limited"));
                 }
                 to_value(host.geolocation()?)
+            }
+            "system.metrics" => {
+                let _: EmptyParams = parse(params)?;
+                to_value(host.system_metrics()?)
             }
             "permissions.query" => {
                 let _: EmptyParams = parse(params)?;

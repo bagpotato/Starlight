@@ -9,6 +9,7 @@ import {
   isEditGridStyle,
 } from '../grid/editGridConfig';
 import { DEFAULT_SETTINGS, generateUuidV4 } from '../store/seedData';
+import { isValidStarVidId } from '../theme/starVids';
 import type { CoreSettings } from '../types/generated';
 import {
   DEFAULT_PROFILE_ID,
@@ -61,7 +62,7 @@ export const BREAKPOINTS: readonly Breakpoint[] = ['xl', 'lg', 'md', 'sm'];
 const BREAKPOINT_SET = new Set<string>(BREAKPOINTS);
 const BP_COLS: Record<Breakpoint, number> = { xl: 12, lg: 8, md: 6, sm: 4 };
 export const CARD_TINT_IDS: ReadonlySet<string> = new Set(['sky', 'mint', 'lavender', 'sand', 'rose']);
-const WALLPAPER_KINDS = new Set<WallpaperKind>(['mica', 'acrylic', 'solid', 'gradient', 'image']);
+const WALLPAPER_KINDS = new Set<WallpaperKind>(['mica', 'acrylic', 'solid', 'gradient', 'image', 'video']);
 
 export function isUuid(v: unknown): v is string {
   return typeof v === 'string' && UUID_RE.test(v);
@@ -273,6 +274,18 @@ export function sanitizeWallpaper(raw: unknown): WallpaperConfig | undefined {
     case 'image':
       if (raw.value === undefined || raw.value === '') return withOpacity({ kind, value: '' });
       return isSafeWallpaperImage(raw.value) ? withOpacity({ kind, value: raw.value }) : { kind: 'mica' };
+    case 'video': {
+      if (!isValidStarVidId(raw.value)) return { kind: 'mica' };
+      const autoRotate = typeof raw.autoRotate === 'boolean' ? raw.autoRotate : undefined;
+      const rawRotate = clampNum(raw.rotateSeconds, 10, 600);
+      const rotateSeconds = rawRotate !== undefined ? Math.round(rawRotate) : undefined;
+      return withOpacity({
+        kind,
+        value: raw.value,
+        ...(autoRotate !== undefined ? { autoRotate } : {}),
+        ...(rotateSeconds !== undefined ? { rotateSeconds } : {}),
+      });
+    }
   }
 }
 
@@ -529,6 +542,14 @@ function sanitizeSpace(raw: unknown, profiles: ReadonlySet<string>, cardIds: Rea
  * localStorage, or a `state:sync`). Returns `null` when unusable. Invalid
  * entries are dropped; web URLs failing the policy become `about:blank`.
  */
+const RETIRED_WIDGET_IDS = new Set([
+  'metric-ingresos',
+  'ring-conversion',
+  'bars-visitas',
+  'heatmap-actividad',
+  'starlight.builtin.rss',
+]);
+
 export function sanitizePersistedState(raw: unknown): PersistedState | null {
   let clean: unknown;
   try {
@@ -548,6 +569,7 @@ export function sanitizePersistedState(raw: unknown): PersistedState | null {
     if (count >= MAX_CARDS) break;
     const card = sanitizeCard(value, 'replace');
     if (!card || card.id !== key) continue;
+    if (card.kind === 'widget' && RETIRED_WIDGET_IDS.has(card.widgetId)) continue;
     cards[card.id] = card;
     count += 1;
   }

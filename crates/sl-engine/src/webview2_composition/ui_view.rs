@@ -141,10 +141,16 @@ pub fn setup(
                         a.SetResponse(&resp)?;
                         return Ok(());
                     }
-                    let served = s.resources.serve(&uri);
+                    let range = get_string(|p| a.Request()?.Headers()?.GetHeader(&HSTRING::from("Range"), p)).ok();
+                    let served = s.resources.serve_with_range(&uri, range.as_deref());
                     let stream = SHCreateMemStream(Some(&served.body));
                     let headers = served.headers();
-                    let reason = if served.status == 200 { "OK" } else { "Not Found" };
+                    let reason = match served.status {
+                        200 => "OK",
+                        206 => "Partial Content",
+                        416 => "Range Not Satisfiable",
+                        _ => "Not Found",
+                    };
                     let resp = e.CreateWebResourceResponse(
                         stream.as_ref(),
                         served.status,

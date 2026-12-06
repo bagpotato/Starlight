@@ -47,19 +47,21 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
   return node;
 }
 
-/**
- * Note on permissions: `manifest.json` uses `"permissions": []` because `"system?"` is
- * not yet part of the `sl-widgets` Rust permission enum. We safely probe `system.metrics`
- * once and fall back to deterministic local simulation when unsupported.
- */
-async function probeHostMetrics(sl: Starlight): Promise<SystemSnapshot | null> {
+type ProbeResult =
+  | { kind: 'ok'; snapshot: SystemSnapshot }
+  | { kind: 'unsupported' }
+  | { kind: 'transient' };
+
+async function probeHostMetrics(sl: Starlight): Promise<ProbeResult> {
   try {
-    const raw = await (
-      sl as unknown as { call(method: string, params: object): Promise<unknown> }
-    ).call('system.metrics', {});
-    return parseHostMetrics(raw);
-  } catch {
-    return null;
+    const raw = await sl.system.metrics();
+    const snapshot = parseHostMetrics(raw);
+    return snapshot ? { kind: 'ok', snapshot } : { kind: 'transient' };
+  } catch (err) {
+    if (err instanceof SlError && (err.code === 'unsupported' || err.code === 'unknownMethod')) {
+      return { kind: 'unsupported' };
+    }
+    return { kind: 'transient' };
   }
 }
 
@@ -72,21 +74,22 @@ export async function mount(root: HTMLElement, sl: Starlight): Promise<() => voi
   const cpuHistory: number[] = [];
   const ramHistory: number[] = [];
 
-  // Seed initial points so the sparkline renders smoothly on first paint.
   let current: SystemSnapshot | null = null;
-  for (let i = 0; i < 10; i++) {
-    current = sampleSimulatedMetrics(current, tick++);
-    cpuHistory.push(current.cpuPercent);
-    ramHistory.push(current.ramPercent);
-  }
-
-  const initialHostSample = await probeHostMetrics(sl);
-  if (initialHostSample) {
-    current = initialHostSample;
-    cpuHistory[cpuHistory.length - 1] = current.cpuPercent;
-    ramHistory[ramHistory.length - 1] = current.ramPercent;
+  const initialProbe = await probeHostMetrics(sl);
+  if (initialProbe.kind === 'ok') {
+    current = initialProbe.snapshot;
+    // Start the sparkline with the real reading (two identical points give a clean initial baseline).
+    cpuHistory.push(current.cpuPercent, current.cpuPercent);
+    ramHistory.push(current.ramPercent, current.ramPercent);
   } else {
-    hostTelemetrySupported = false;
+    if (initialProbe.kind === 'unsupported') {
+      hostTelemetrySupported = false;
+    }
+    for (let i = 0; i < 10; i++) {
+      current = sampleSimulatedMetrics(current, tick++);
+      cpuHistory.push(current.cpuPercent);
+      ramHistory.push(current.ramPercent);
+    }
   }
 
   let disposed = false;
@@ -107,8 +110,8 @@ export async function mount(root: HTMLElement, sl: Starlight): Promise<() => voi
       current.simulated ? 'Datos simulados' : 'Telemetría en vivo',
     );
     badge.title = current.simulated
-      ? 'Telemetría local simulada (pendiente de permiso futuro "system?")'
-      : 'Datos obtenidos del sistema anfitrión';
+      ? 'Telemetría local simulada (anfitrión sin soporte de métricas del sistema)'
+      : 'Datos reales del sistema anfitrión';
     header.append(badge);
 
     const kpis = el('div', 'sl-mon-kpis');
@@ -190,7 +193,7 @@ export async function mount(root: HTMLElement, sl: Starlight): Promise<() => voi
     const footer = el('div', 'sl-mon-footer');
     footer.append(
       el('span', '', `${current.cores} núcleos · ${current.ramTotalGb} GB RAM`),
-      el('span', '', current.simulated ? 'Requiere permiso system? futuro' : 'Actualización cada 2 s'),
+      el('span', '', current.simulated ? 'Modo sin conexión al anfitrión' : 'Actualización cada 2 s'),
     );
 
     root.replaceChildren(header, kpis, chartWrap, footer);
@@ -199,12 +202,19 @@ export async function mount(root: HTMLElement, sl: Starlight): Promise<() => voi
   const stepSample = async () => {
     if (disposed || !visible) return;
     if (hostTelemetrySupported) {
-      const real = await probeHostMetrics(sl);
-      if (real) {
-        current = real;
-      } else {
+      const probe = await probeHostMetrics(sl);
+      if (probe.kind === 'ok') {
+        if (current?.simulated) {
+          cpuHistory.length = 0;
+          ramHistory.length = 0;
+        }
+        current = probe.snapshot;
+      } else if (probe.kind === 'unsupported') {
         hostTelemetrySupported = false;
         current = sampleSimulatedMetrics(current, tick++);
+      } else {
+        // Keep the last real sample on transient failures and retry next interval.
+        return;
       }
     } else {
       current = sampleSimulatedMetrics(current, tick++);

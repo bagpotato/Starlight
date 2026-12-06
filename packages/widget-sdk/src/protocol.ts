@@ -133,6 +133,13 @@ export interface GeoPosition {
   longitude: number;
   accuracyM: number;
 }
+export interface SystemMetrics {
+  cpuPercent: number;
+  ramUsedGb: number;
+  ramTotalGb: number;
+  ramPercent: number;
+  cores: number;
+}
 
 type Empty = Record<string, never>;
 
@@ -154,6 +161,7 @@ export interface WidgetRpcMethods {
   'browser.audio.list': { params: Empty; result: AudioTile[] };
   'browser.audio.control': { params: { tileId: string; action: AudioAction }; result: null };
   'geo.current': { params: Empty; result: GeoPosition };
+  'system.metrics': { params: Empty; result: SystemMetrics };
   'permissions.query': { params: Empty; result: PermissionState[] };
   'permissions.request': { params: { permission: string }; result: { granted: boolean } };
 }
@@ -177,6 +185,7 @@ export const METHODS: readonly WidgetMethod[] = [
   'browser.audio.list',
   'browser.audio.control',
   'geo.current',
+  'system.metrics',
   'permissions.query',
   'permissions.request',
 ];

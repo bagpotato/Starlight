@@ -26,7 +26,6 @@ type CategoryFilter = 'Todos' | WidgetCategory;
 
 const CATEGORIES: CategoryFilter[] = [
   'Todos',
-  'Analítica',
   'Productividad',
   'Utilidades',
   'Instalados',

@@ -17,7 +17,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
 !ifndef VERSION
-  !define VERSION "0.1.0"
+  !define VERSION "2.0.0"
 !endif
 !ifndef STAGE
   !define STAGE "out\stage"

@@ -22,8 +22,8 @@ use sl_ipc::{
     WidgetPermissionInfo, WidgetPermissionPrompt, WidgetPortMessage, WidgetToast, WidgetsChanged, WidgetsState, codes,
 };
 use sl_widgets::rpc::{
-    AudioAction, AudioTile, DownloadItem, ErrorCode, GeoPosition, HistoryItem, RpcError as WRpcError, ToastKind,
-    WidgetSize,
+    AudioAction, AudioTile, DownloadItem, ErrorCode, GeoPosition, HistoryItem, RpcError as WRpcError, SystemMetrics,
+    ToastKind, WidgetSize,
 };
 use sl_widgets::{
     Broker, HopRequest, HopResponse, HostServices, NetIo, PackageError, PackageLimits, ParsedManifest, Reply,
@@ -115,6 +115,7 @@ pub struct Host {
     net: Box<dyn NetIo + Send>,
     audio: AudioMap,
     geo: Box<dyn Fn() -> Result<GeoPosition, WRpcError> + Send>,
+    system: Box<dyn FnMut() -> Result<SystemMetrics, WRpcError> + Send>,
 }
 
 impl Host {
@@ -280,6 +281,9 @@ impl HostServices for Host {
     fn geolocation(&mut self) -> Result<GeoPosition, WRpcError> {
         (self.geo)()
     }
+    fn system_metrics(&mut self) -> Result<SystemMetrics, WRpcError> {
+        (self.system)()
+    }
 }
 
 /// Everything about widgets that runs on the worker thread. Plain struct: unit-tested with
@@ -307,6 +311,7 @@ pub struct CoreDeps {
     pub net: Box<dyn NetIo + Send>,
     pub audio: AudioMap,
     pub geo: Box<dyn Fn() -> Result<GeoPosition, WRpcError> + Send>,
+    pub system: Box<dyn FnMut() -> Result<SystemMetrics, WRpcError> + Send>,
     pub fetch_pool: Option<crate::widget_pool::FetchPool>,
 }
 
@@ -342,6 +347,7 @@ impl WidgetCore {
             net: deps.net,
             audio: deps.audio,
             geo: deps.geo,
+            system: deps.system,
         };
         let mut core = Self {
             store: deps.store,
@@ -919,6 +925,7 @@ impl WidgetService {
         let factory: crate::widget_pool::NetFactory =
             Arc::new(move || Box::new(crate::widget_net::HttpsNet::new(net_rt.clone())) as Box<dyn NetIo + Send>);
         let pool = crate::widget_pool::FetchPool::new(crate::widget_pool::POOL_THREADS, factory, deliver);
+        let mut sampler = SystemMetricsSampler::new();
         let deps = CoreDeps {
             store,
             root,
@@ -927,6 +934,7 @@ impl WidgetService {
             net: Box::new(crate::widget_net::HttpsNet::new(rt)),
             audio: audio.clone(),
             geo: Box::new(geolocate),
+            system: Box::new(move || sampler.sample()),
             fetch_pool: Some(pool),
         };
         let (ib, n) = (inbox.clone(), notify.clone());
@@ -1105,6 +1113,135 @@ fn geolocate() -> Result<GeoPosition, WRpcError> {
             geo_state().lock().unwrap_or_else(|e| e.into_inner()).last = Some((std::time::Instant::now(), Err(err.clone())));
             Err(err)
         }
+    }
+}
+
+// ------------------------------------------------------------------ system metrics
+
+#[derive(Debug, Clone, Copy)]
+struct CpuTimes {
+    idle: u64,
+    kernel: u64,
+    user: u64,
+}
+
+fn filetime_to_u64(ft: windows::Win32::Foundation::FILETIME) -> u64 {
+    ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64)
+}
+
+fn sample_cpu_times() -> Result<CpuTimes, WRpcError> {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::GetSystemTimes;
+
+    let mut idle = FILETIME::default();
+    let mut kernel = FILETIME::default();
+    let mut user = FILETIME::default();
+    unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }
+        .map_err(|_| wrpc(ErrorCode::Internal, "GetSystemTimes failed"))?;
+    Ok(CpuTimes {
+        idle: filetime_to_u64(idle),
+        kernel: filetime_to_u64(kernel),
+        user: filetime_to_u64(user),
+    })
+}
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+fn read_memory_stats() -> Result<(f64, f64, f64), WRpcError> {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+
+    const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
+    let mut mem = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    unsafe { GlobalMemoryStatusEx(&mut mem) }
+        .map_err(|_| wrpc(ErrorCode::Internal, "GlobalMemoryStatusEx failed"))?;
+
+    let total_bytes = mem.ullTotalPhys as f64;
+    let avail_bytes = mem.ullAvailPhys as f64;
+    let used_bytes = (total_bytes - avail_bytes).max(0.0);
+    let ram_total_gb = round1(total_bytes / GIB);
+    let ram_used_gb = round1(used_bytes / GIB);
+    let ram_percent = if total_bytes > 0.0 {
+        round1(((used_bytes / total_bytes) * 100.0).clamp(0.0, 100.0))
+    } else {
+        round1((mem.dwMemoryLoad as f64).clamp(0.0, 100.0))
+    };
+    Ok((ram_used_gb, ram_total_gb, ram_percent))
+}
+
+/// Real Windows CPU + physical memory telemetry sampler for `system.metrics`.
+/// Keeps the previous `GetSystemTimes` sample to compute an accurate delta CPU %
+/// and caches snapshots briefly (400 ms) so multiple monitor cards stay consistent.
+struct SystemMetricsSampler {
+    prev_cpu: Option<CpuTimes>,
+    last: Option<(std::time::Instant, SystemMetrics)>,
+    cores: u32,
+}
+
+impl SystemMetricsSampler {
+    fn new() -> Self {
+        let cores = std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(1);
+        Self {
+            prev_cpu: sample_cpu_times().ok(),
+            last: None,
+            cores,
+        }
+    }
+
+    fn sample(&mut self) -> Result<SystemMetrics, WRpcError> {
+        const CACHE_TTL: std::time::Duration = std::time::Duration::from_millis(400);
+        if let Some((at, cached)) = &self.last
+            && at.elapsed() < CACHE_TTL
+        {
+            return Ok(cached.clone());
+        }
+
+        let prev = match self.prev_cpu {
+            Some(p) => p,
+            None => {
+                let p = sample_cpu_times()?;
+                std::thread::sleep(std::time::Duration::from_millis(80));
+                p
+            }
+        };
+        let mut curr = sample_cpu_times()?;
+        let mut d_idle = curr.idle.saturating_sub(prev.idle);
+        let mut d_kernel = curr.kernel.saturating_sub(prev.kernel);
+        let mut d_user = curr.user.saturating_sub(prev.user);
+        let mut d_total = d_kernel.saturating_add(d_user);
+
+        if d_total == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            curr = sample_cpu_times()?;
+            d_idle = curr.idle.saturating_sub(prev.idle);
+            d_kernel = curr.kernel.saturating_sub(prev.kernel);
+            d_user = curr.user.saturating_sub(prev.user);
+            d_total = d_kernel.saturating_add(d_user);
+        }
+        self.prev_cpu = Some(curr);
+
+        // On Windows `kernel` time includes `idle` time.
+        let cpu_percent = if d_total > 0 {
+            let busy = d_total.saturating_sub(d_idle);
+            round1(((busy as f64 / d_total as f64) * 100.0).clamp(0.0, 100.0))
+        } else {
+            0.0
+        };
+
+        let (ram_used_gb, ram_total_gb, ram_percent) = read_memory_stats()?;
+        let snapshot = SystemMetrics {
+            cpu_percent,
+            ram_used_gb,
+            ram_total_gb,
+            ram_percent,
+            cores: self.cores,
+        };
+        self.last = Some((std::time::Instant::now(), snapshot.clone()));
+        Ok(snapshot)
     }
 }
 

@@ -22,6 +22,7 @@ param(
     [switch]$SkipCargo,
     [switch]$SkipUi,
     [switch]$SkipNsis,
+    [switch]$UseNsis,
     [string]$Version,
     [string]$Channel = "stable",
     [string]$PackageUrl,
@@ -59,6 +60,8 @@ if (-not $SkipCargo) {
     Invoke-Checked "cargo" @("build", "--release", "-p", "sl-shell") $Root
     Step "cargo build --release -p sl-update --bin starlight-launcher"
     Invoke-Checked "cargo" @("build", "--release", "-p", "sl-update", "--bin", "starlight-launcher") $Root
+    Step "cargo build --release -p sl-installer"
+    Invoke-Checked "cargo" @("build", "--release", "-p", "sl-installer") $Root
 }
 
 $Ui = Join-Path $Root "ui"
@@ -114,8 +117,40 @@ if ($PackageUrl) {
     Write-Host "    $feed"
 }
 
-# ── NSIS ──
-if ($SkipNsis) { Step "NSIS omitido (-SkipNsis)"; return }
+# ── Custom animated setup.exe (or NSIS fallback with -UseNsis) ──
+if ($SkipNsis) { Step "Instalador setup.exe omitido (-SkipNsis)"; return }
+
+$Setup = Join-Path $Out "Starlight-$Version-setup.exe"
+$CustomStub = Join-Path $Release "starlight-installer.exe"
+
+if (-not $UseNsis) {
+    if (-not (Test-Path $CustomStub)) {
+        throw "Falta $CustomStub (compila con cargo build --release -p sl-installer o pasa -UseNsis)"
+    }
+    $StageZip = Join-Path $Out "stage-bundle-$Version.zip"
+    if (Test-Path $StageZip) { Remove-Item -Force $StageZip }
+    Step "Empaquetando instalador personalizado -> $Setup"
+    Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $StageZip -CompressionLevel Optimal
+
+    $stubBytes = [System.IO.File]::ReadAllBytes($CustomStub)
+    $zipBytes = [System.IO.File]::ReadAllBytes($StageZip)
+    $lenBytes = [System.BitConverter]::GetBytes([uint64]$zipBytes.LongLength)
+    $magicBytes = [System.Text.Encoding]::ASCII.GetBytes("SLINST01")
+
+    $fs = [System.IO.File]::Create($Setup)
+    try {
+        $fs.Write($stubBytes, 0, $stubBytes.Length)
+        $fs.Write($zipBytes, 0, $zipBytes.Length)
+        $fs.Write($lenBytes, 0, $lenBytes.Length)
+        $fs.Write($magicBytes, 0, $magicBytes.Length)
+    } finally {
+        $fs.Dispose()
+    }
+    Remove-Item -Force $StageZip
+    Write-Host "Instalador personalizado: $Setup ($([Math]::Round((Get-Item $Setup).Length / 1MB, 2)) MB)" -ForegroundColor Green
+    return
+}
+
 $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
 if (-not $makensis) {
     foreach ($c in @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe")) {
@@ -127,7 +162,6 @@ if (-not $makensis) {
     Write-Host "Carpeta lista: $Stage"
     return
 }
-$Setup = Join-Path $Out "Starlight-$Version-setup.exe"
 Step "makensis -> $Setup"
 Invoke-Checked $makensis @("/V2", "/DVERSION=$Version", "/DVIVERSION=$(($Version -split '-')[0]).0", "/DSTAGE=$Stage", "/DOUTFILE=$Setup", (Join-Path $Installer "starlight.nsi")) $Installer
 Write-Host "Instalador: $Setup"

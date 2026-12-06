@@ -10,7 +10,6 @@ export const WIDGETS = [
   'descargas',
   'marcadores',
   'calendario',
-  'rss',
   'musica',
   'monitor',
   'portapapeles',

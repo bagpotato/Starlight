@@ -13,6 +13,7 @@ import {
   createMockHost,
   type FrameLike,
   type MockHost,
+  type MockHostOptions,
 } from '@starlight/widget-sdk/dev';
 import type { WidgetManifest } from '@starlight/widget-sdk';
 
@@ -108,6 +109,7 @@ export interface ConnectMockOptions {
   theme?: ThemeTokens;
   fetch?: typeof fetch;
   onPermissionRequest?: (permission: string) => boolean | Promise<boolean>;
+  systemMetrics?: MockHostOptions['systemMetrics'];
 }
 
 /**
@@ -161,6 +163,7 @@ export async function connectToMockHost(opts: ConnectMockOptions): Promise<TestH
     theme: opts.theme ?? LIGHT_THEME,
     fetch: opts.fetch,
     onPermissionRequest: opts.onPermissionRequest,
+    systemMetrics: opts.systemMetrics,
     onOpenUrl: (u) => openedUrls.push(u),
     onToast: (message, kind) => toasts.push({ message, kind }),
     channel: createFakeChannel,

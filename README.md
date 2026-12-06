@@ -147,6 +147,12 @@ npm --prefix packages\widgets-builtin test
 
 ---
 
+## Credits & Animated Backgrounds
+
+Starlight's built-in **Star-Vids** animated space wallpapers — custom procedural Canvas2D botanical and celestial animations that dynamically adapt the browser's accent and surface colors to match each theme — are inspired by [Type Garden](https://type-garden.vercel.app/).
+
+---
+
 ## License
 
 Licensed under the [MIT License](LICENSE.md).

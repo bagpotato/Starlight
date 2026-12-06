@@ -326,7 +326,7 @@ describe('Personalización de cuadrícula en modo edición', () => {
       const user = userEvent.setup();
       const { container } = render(<BaseApp />);
 
-      expect(await screen.findByText('Ingresos')).toBeInTheDocument();
+      expect(await screen.findByText('Tareas')).toBeInTheDocument();
 
       // Enter edit mode via Ctrl+E shortcut
       fireEvent.keyDown(window, { key: 'e', ctrlKey: true });

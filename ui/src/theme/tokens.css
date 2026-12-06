@@ -4,26 +4,46 @@
 
 @layer theme {
   :root {
-    /* PLAN §9 Light palette */
-    --sl-canvas: #eef3fb;
-    --sl-canvas-subtle: #e5edf9;
-    --sl-card: #ffffff;
-    --sl-card-hover: #fcfdff;
-    --sl-cell: #dce7fa;
-    --sl-cell-active: #c8dafb;
-    --sl-ink: #172033;
-    --sl-ink-soft: #6b7690;
+    --in-oklab: ;
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+    }
+  }
+
+  :root {
+    /* PLAN §9 Serene Cool Frosted Light palette */
+    --sl-canvas: #eef3fa;
+    --sl-canvas-subtle: #e5edf8;
+    --sl-card: #f9fbff;
+    --sl-card-hover: #ffffff;
+    --sl-cell: #dce7f8;
+    --sl-cell-active: #c8daf7;
+    --sl-ink: #141d2e;
+    --sl-ink-soft: #53607a;
     --sl-accent: #2f66f5;
     --sl-accent-soft: #e6efff;
     --sl-accent-soft-ink: #2554d4;
-    --sl-border: rgba(23, 32, 51, 0.08);
-    --sl-border-strong: rgba(23, 32, 51, 0.14);
+    --sl-border: rgba(34, 52, 84, 0.08);
+    --sl-border-strong: rgba(34, 52, 84, 0.15);
     --sl-danger: #d93848;
     --sl-danger-soft: #fdebed;
     --sl-warning: #c87a10;
     --sl-warning-soft: #fef4e3;
-    --sl-surface-glass: rgba(255, 255, 255, 0.86);
-    --sl-backdrop: rgba(15, 23, 42, 0.28);
+    --sl-surface-glass: rgba(246, 250, 255, 0.78);
+    --sl-backdrop: rgba(18, 28, 48, 0.20);
+
+    /* Liquid Glass Light tokens (cool porcelain frost + glossy watery bevels) */
+    --sl-lg-surface: color-mix(in oklab, color-mix(in oklab, #f8fbff 88%, var(--sl-canvas)) 76%, transparent);
+    --sl-lg-surface-chrome: color-mix(in oklab, color-mix(in oklab, #f6faff 86%, var(--sl-canvas)) 76%, transparent);
+    --sl-lg-surface-overlay: color-mix(in oklab, color-mix(in oklab, #fafcff 88%, var(--sl-canvas)) 86%, transparent);
+    --sl-lg-border-water: rgba(255, 255, 255, 0.72);
+    --sl-lg-rim-top: rgba(255, 255, 255, 0.92);
+    --sl-lg-rim-side: rgba(255, 255, 255, 0.56);
+    --sl-lg-rim-bottom: rgba(168, 194, 232, 0.42);
+    --sl-lg-caustic: color-mix(in oklab, #9bc4ff 14%, transparent);
 
     /* Shape hierarchy */
     --sl-radius-card: 18px;
@@ -31,17 +51,29 @@
     --sl-radius-button: 8px;
     --sl-radius-pill: 9999px;
 
-    /* Shadow scale (modulated by --sl-shadow-strength 0..1) */
+    /* Shadow scale (modulated by --sl-shadow-strength 0..1; airy, diffused multi-layer depth) */
     --sl-shadow-strength: 1;
-    --sl-shadow-card:
-      0 1px 2px rgba(23, 32, 51, calc(0.05 * var(--sl-shadow-strength))),
-      0 6px 20px -6px rgba(23, 32, 51, calc(0.11 * var(--sl-shadow-strength)));
-    --sl-shadow-card-lifted:
-      0 12px 32px -6px rgba(23, 32, 51, calc(0.22 * var(--sl-shadow-strength))),
-      0 4px 12px -2px rgba(47, 102, 245, calc(0.18 * var(--sl-shadow-strength)));
-    --sl-shadow-overlay:
-      0 18px 48px -12px rgba(15, 23, 42, calc(0.24 * var(--sl-shadow-strength))),
-      0 0 0 1px var(--sl-border);
+    --sl-lg-shadow-card:
+      0 0 0 1px rgba(42, 64, 102, 0.07),
+      0 2px 6px rgba(38, 60, 98, calc(0.04 * var(--sl-shadow-strength))),
+      0 10px 28px -6px rgba(38, 60, 98, calc(0.08 * var(--sl-shadow-strength))),
+      0 22px 46px -16px rgba(38, 60, 98, calc(0.06 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-card-lifted:
+      0 0 0 1px rgba(42, 64, 102, 0.09),
+      0 4px 12px rgba(38, 60, 98, calc(0.06 * var(--sl-shadow-strength))),
+      0 16px 38px -8px rgba(38, 60, 98, calc(0.12 * var(--sl-shadow-strength))),
+      0 28px 56px -14px rgba(47, 102, 245, calc(0.09 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-chrome:
+      0 0 0 1px rgba(42, 64, 102, 0.07),
+      0 4px 16px -2px rgba(38, 60, 98, calc(0.07 * var(--sl-shadow-strength))),
+      0 16px 36px -10px rgba(38, 60, 98, calc(0.08 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-overlay:
+      0 0 0 1px rgba(42, 64, 102, 0.09),
+      0 8px 24px -4px rgba(32, 52, 88, calc(0.09 * var(--sl-shadow-strength))),
+      0 24px 60px -14px rgba(32, 52, 88, calc(0.14 * var(--sl-shadow-strength)));
+    --sl-shadow-card: var(--sl-lg-shadow-card);
+    --sl-shadow-card-lifted: var(--sl-lg-shadow-card-lifted);
+    --sl-shadow-overlay: var(--sl-lg-shadow-overlay);
 
     /* Typography — Onest with tabular numerals */
     --sl-font-sans: 'Onest Variable', 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -72,34 +104,58 @@
   }
 
   :root[data-theme='dark'] {
-    --sl-canvas: #0e1424;
-    --sl-canvas-subtle: #121a2e;
-    --sl-card: #161e33;
-    --sl-card-hover: #1b2540;
-    --sl-cell: #1f2a45;
-    --sl-cell-active: #2a3a60;
+    /* Serene Cool Frosted Dark palette (luminous slate-ice) */
+    --sl-canvas: #0d1424;
+    --sl-canvas-subtle: #121b2f;
+    --sl-card: #152036;
+    --sl-card-hover: #1b2842;
+    --sl-cell: #1f2b46;
+    --sl-cell-active: #2a3b62;
     --sl-grid-color: rgba(160, 184, 235, 0.38);
     --sl-grid-color-active: rgba(160, 184, 235, 0.72);
-    --sl-ink: #e6ecf8;
-    --sl-ink-soft: #8e99b3;
+    --sl-ink: #eef3fc;
+    --sl-ink-soft: #a3b1cc;
     --sl-accent: #5b8cff;
     --sl-accent-soft: rgba(91, 140, 255, 0.16);
     --sl-accent-soft-ink: #8fb0ff;
-    --sl-border: rgba(230, 236, 248, 0.09);
-    --sl-border-strong: rgba(230, 236, 248, 0.16);
+    --sl-border: rgba(214, 228, 252, 0.10);
+    --sl-border-strong: rgba(214, 228, 252, 0.18);
     --sl-danger: #ff6b7a;
     --sl-danger-soft: rgba(255, 107, 122, 0.16);
     --sl-warning: #f5b349;
     --sl-warning-soft: rgba(245, 179, 73, 0.16);
-    --sl-surface-glass: rgba(22, 30, 51, 0.88);
-    --sl-backdrop: rgba(4, 8, 20, 0.56);
+    --sl-surface-glass: rgba(20, 30, 50, 0.72);
+    --sl-backdrop: rgba(6, 11, 24, 0.44);
 
-    --sl-shadow-card:
-      0 1px 2px rgba(0, 0, 0, calc(0.28 * var(--sl-shadow-strength))),
-      0 8px 24px -8px rgba(0, 0, 0, calc(0.45 * var(--sl-shadow-strength)));
-    --sl-shadow-card-lifted:
-      0 16px 38px -6px rgba(0, 0, 0, calc(0.62 * var(--sl-shadow-strength))),
-      0 4px 16px -2px rgba(91, 140, 255, calc(0.26 * var(--sl-shadow-strength)));
+    /* Liquid Glass Dark tokens (cool slate-ice frost + watery reflections) */
+    --sl-lg-surface: color-mix(in oklab, color-mix(in oklab, #152036 82%, var(--sl-canvas)) 64%, transparent);
+    --sl-lg-surface-chrome: color-mix(in oklab, color-mix(in oklab, #141f35 80%, var(--sl-canvas)) 68%, transparent);
+    --sl-lg-surface-overlay: color-mix(in oklab, color-mix(in oklab, #162238 86%, var(--sl-canvas)) 82%, transparent);
+    --sl-lg-border-water: rgba(212, 228, 255, 0.22);
+    --sl-lg-rim-top: rgba(232, 242, 255, 0.34);
+    --sl-lg-rim-side: rgba(210, 228, 255, 0.17);
+    --sl-lg-rim-bottom: rgba(140, 178, 240, 0.14);
+    --sl-lg-caustic: color-mix(in oklab, #9bc0ff 13%, transparent);
+
+    --sl-lg-shadow-card:
+      0 0 0 1px rgba(210, 228, 255, 0.08),
+      0 2px 8px rgba(4, 9, 22, calc(0.16 * var(--sl-shadow-strength))),
+      0 12px 32px -8px rgba(4, 9, 22, calc(0.28 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-card-lifted:
+      0 0 0 1px rgba(210, 228, 255, 0.12),
+      0 6px 16px rgba(4, 9, 22, calc(0.22 * var(--sl-shadow-strength))),
+      0 20px 44px -10px rgba(4, 9, 22, calc(0.36 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-chrome:
+      0 0 0 1px rgba(210, 228, 255, 0.09),
+      0 6px 20px -4px rgba(4, 9, 22, calc(0.22 * var(--sl-shadow-strength))),
+      0 18px 40px -12px rgba(4, 9, 22, calc(0.28 * var(--sl-shadow-strength)));
+    --sl-lg-shadow-overlay:
+      0 0 0 1px rgba(210, 228, 255, 0.11),
+      0 10px 28px -6px rgba(4, 9, 22, calc(0.26 * var(--sl-shadow-strength))),
+      0 28px 64px -16px rgba(4, 9, 22, calc(0.38 * var(--sl-shadow-strength)));
+    --sl-shadow-card: var(--sl-lg-shadow-card);
+    --sl-shadow-card-lifted: var(--sl-lg-shadow-card-lifted);
+    --sl-shadow-overlay: var(--sl-lg-shadow-overlay);
 
     color-scheme: dark;
   }
@@ -301,12 +357,27 @@
     transform: none;
   }
 
+  /* Smooth chrome color morphing when animated video wallpapers switch */
+  :root[data-reduce-motion='false'] .sl-titlebar,
+  :root[data-reduce-motion='false'] .sl-spacebar,
+  :root[data-reduce-motion='false'] .sl-left-rail,
+  :root[data-reduce-motion='false'] .sl-app-shell {
+    transition: background-color 420ms ease, border-color 420ms ease;
+  }
+
   /* Reduced motion: both OS preference and user setting (per-rule, never global 0.01ms) */
   @media (prefers-reduced-motion: reduce) {
     .sl-constellation-cell {
       animation: none !important;
       opacity: var(--sl-grid-opacity, 0.78);
       transform: none;
+    }
+
+    :root[data-reduce-motion='false'] .sl-titlebar,
+    :root[data-reduce-motion='false'] .sl-spacebar,
+    :root[data-reduce-motion='false'] .sl-left-rail,
+    :root[data-reduce-motion='false'] .sl-app-shell {
+      transition: none;
     }
   }
 

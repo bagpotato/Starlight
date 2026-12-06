@@ -133,7 +133,7 @@ function CornerResizeGripIcon() {
   );
 }
 
-export function CardShell({
+export const CardShell = React.memo(function CardShell({
   card,
   item,
   label,
@@ -389,6 +389,7 @@ export function CardShell({
       data-dragging={isDragging ? 'true' : undefined}
       data-resizing={isResizing ? 'true' : undefined}
       data-lifted={isLifted ? 'true' : undefined}
+      data-popover-open={popoverMounted ? 'true' : undefined}
       data-tint={card.cardTint || undefined}
       className={className ? `sl-card-shell ${className}` : 'sl-card-shell'}
       style={style}
@@ -699,4 +700,4 @@ export function CardShell({
       ) : null}
     </section>
   );
-}
+});

@@ -8,12 +8,8 @@ import { DeclarativeWidget } from './DeclarativeWidget';
 import { usePackageKind } from './packageKinds';
 import { subscribeThemeTokens } from './widgetTheme';
 import {
-  BarsVisitasWidget,
   ClockWorldWidget,
-  HeatmapActividadWidget,
-  MetricIngresosWidget,
   NotesPadWidget,
-  RingConversionWidget,
   TasksChecklistWidget,
   type BuiltinWidgetProps,
 } from './BuiltinWidgets';
@@ -38,11 +34,7 @@ export interface WidgetHostProps {
 }
 
 const BUILTIN_WIDGET_MAP: Record<string, ComponentType<BuiltinWidgetProps>> = {
-  'metric-ingresos': MetricIngresosWidget,
-  'ring-conversion': RingConversionWidget,
-  'bars-visitas': BarsVisitasWidget,
   'tasks-checklist': TasksChecklistWidget,
-  'heatmap-actividad': HeatmapActividadWidget,
   'notes-pad': NotesPadWidget,
   'clock-world': ClockWorldWidget,
 };

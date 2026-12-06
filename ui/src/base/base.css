@@ -6,18 +6,44 @@
 
 .sl-titlebar {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   height: 44px;
   padding: 0 0 0 10px;
-  background: var(--sl-surface-glass);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--sl-border);
+  background: var(--sl-lg-surface-chrome, var(--sl-surface-glass));
+  backdrop-filter: blur(18px) saturate(1.36);
+  -webkit-backdrop-filter: blur(18px) saturate(1.36);
+  border-bottom: 1.5px solid var(--sl-lg-border-water, var(--sl-border));
+  box-shadow:
+    inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.72)),
+    inset 0 -1px 0 var(--sl-lg-rim-bottom, rgba(255, 255, 255, 0.22)),
+    var(--sl-lg-shadow-chrome, 0 4px 16px -6px rgba(23, 32, 51, 0.08));
   flex-shrink: 0;
   z-index: 40;
   user-select: none;
+}
+
+.sl-titlebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    90deg var(--in-oklab, ),
+    var(--sl-lg-caustic, rgba(255, 255, 255, 0.26)) 0%,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 68%,
+    transparent 100%
+  );
+}
+
+.sl-titlebar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .sl-titlebar-left {
@@ -61,8 +87,9 @@
   gap: 6px;
   padding: 2px 10px;
   border-radius: var(--sl-radius-pill);
-  background: var(--sl-canvas-subtle);
-  border: 1px solid var(--sl-border);
+  background: color-mix(in oklab, var(--sl-card) 62%, transparent);
+  border: 1px solid var(--sl-lg-border-water, var(--sl-border));
+  box-shadow: inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.65));
   font-size: var(--sl-text-xs);
   font-weight: 500;
   color: var(--sl-ink);
@@ -95,9 +122,12 @@
   width: 100%;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--sl-border-strong);
+  border: 1.5px solid var(--sl-lg-border-water, var(--sl-border-strong));
   border-radius: var(--sl-radius-pill);
-  background: var(--sl-card);
+  background: color-mix(in oklab, var(--sl-card) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.72)),
+    0 2px 8px -4px rgba(23, 32, 51, 0.1);
   color: var(--sl-ink-soft);
   font-size: var(--sl-text-xs);
   cursor: pointer;
@@ -105,7 +135,8 @@
   transition:
     border-color var(--sl-motion-fast) var(--sl-motion-ease),
     box-shadow var(--sl-motion-fast) var(--sl-motion-ease),
-    color var(--sl-motion-fast) var(--sl-motion-ease);
+    color var(--sl-motion-fast) var(--sl-motion-ease),
+    background-color var(--sl-motion-fast) var(--sl-motion-ease);
 }
 
 .sl-search-trigger:hover {
@@ -138,9 +169,10 @@
   gap: 6px;
   height: 28px;
   padding: 0 11px;
-  border: 1px solid var(--sl-border);
-  border-radius: var(--sl-radius-button);
-  background: var(--sl-card);
+  border: 1px solid var(--sl-lg-border-water, var(--sl-border));
+  border-radius: var(--sl-radius-pill);
+  background: color-mix(in oklab, var(--sl-card) 66%, transparent);
+  box-shadow: inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.68));
   color: var(--sl-ink);
   font-size: var(--sl-text-xs);
   font-weight: 600;
@@ -247,29 +279,57 @@
 }
 
 /* ==========================================================================
-   LeftRail (Collapsible 248px "Lista de tarjetas")
+   LeftRail (Floating Liquid Glass 248px "Lista de tarjetas")
    ========================================================================== */
 
 .sl-left-rail {
+  position: relative;
+  isolation: isolate;
   width: 248px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  background: var(--sl-surface-glass);
-  backdrop-filter: blur(14px);
-  border-right: 1px solid var(--sl-border);
+  height: calc(100% - 20px);
+  margin: 10px 0 10px 10px;
+  border-radius: 22px;
+  background: var(--sl-lg-surface-chrome, var(--sl-surface-glass));
+  backdrop-filter: url(#sl-glass-lens-rail) blur(18px) saturate(1.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.38);
+  border: 1.5px solid var(--sl-lg-border-water, var(--sl-border-strong));
+  box-shadow:
+    inset 0 1.5px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.78)),
+    inset 1px 0 0 var(--sl-lg-rim-side, rgba(255, 255, 255, 0.36)),
+    inset 0 -1.5px 0 var(--sl-lg-rim-bottom, rgba(255, 255, 255, 0.24)),
+    var(--sl-lg-shadow-chrome, 0 12px 32px -12px rgba(23, 32, 51, 0.14));
   overflow: hidden;
   z-index: 25;
 }
 
+.sl-left-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    152deg var(--in-oklab, ),
+    var(--sl-lg-caustic, rgba(255, 255, 255, 0.26)) 0%,
+    transparent 44%,
+    rgba(255, 255, 255, 0.05) 76%,
+    transparent 100%
+  );
+}
+
 .sl-left-rail-header {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 12px 10px 14px;
-  border-bottom: 1px solid var(--sl-border);
+  padding: 13px 13px 11px 15px;
+  border-bottom: 1px solid var(--sl-lg-border-water, var(--sl-border));
   flex-shrink: 0;
 }
 
@@ -281,16 +341,19 @@
 }
 
 .sl-left-rail-count {
-  padding: 1px 8px;
+  padding: 2px 8px;
   border-radius: var(--sl-radius-pill);
-  background: var(--sl-canvas-subtle);
+  background: color-mix(in oklab, var(--sl-card) 62%, transparent);
+  border: 1px solid var(--sl-lg-border-water, var(--sl-border));
   color: var(--sl-ink-soft);
   font-size: var(--sl-text-xs);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .sl-left-rail-scroll {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   overflow-y: auto;
   padding: 10px 8px 16px;
@@ -317,17 +380,25 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 4px 3px 6px;
-  border-radius: 10px;
-  transition: background-color var(--sl-motion-fast) var(--sl-motion-ease);
+  padding: 3px 5px 3px 7px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--sl-motion-fast) var(--sl-motion-ease),
+    border-color var(--sl-motion-fast) var(--sl-motion-ease),
+    box-shadow var(--sl-motion-fast) var(--sl-motion-ease);
 }
 
 .sl-left-rail-row:hover {
-  background: var(--sl-canvas-subtle);
+  background: color-mix(in oklab, var(--sl-card) 58%, transparent);
+  border-color: var(--sl-lg-border-water, var(--sl-border));
+  box-shadow: inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.56));
 }
 
 .sl-left-rail-row[data-focused='true'] {
-  background: var(--sl-accent-soft);
+  background: color-mix(in oklab, var(--sl-accent) 14%, color-mix(in oklab, var(--sl-card) 72%, transparent));
+  border-color: color-mix(in oklab, var(--sl-accent) 34%, var(--sl-lg-border-water, var(--sl-border)));
+  box-shadow: inset 0 1px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.62));
 }
 
 .sl-left-rail-item-btn {
@@ -453,9 +524,14 @@
   gap: 10px;
   padding: 6px 8px 6px 14px;
   border-radius: var(--sl-radius-pill);
-  background: var(--sl-card);
-  border: 1px solid var(--sl-border-strong);
-  box-shadow: var(--sl-shadow-overlay);
+  background: var(--sl-lg-surface-chrome, var(--sl-card));
+  backdrop-filter: blur(18px) saturate(1.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.38);
+  border: 1.5px solid var(--sl-lg-border-water, var(--sl-border-strong));
+  box-shadow:
+    inset 0 1.5px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.72)),
+    inset 0 -1px 0 var(--sl-lg-rim-bottom, rgba(255, 255, 255, 0.2)),
+    var(--sl-lg-shadow-overlay, var(--sl-shadow-overlay));
   animation: sl-fade-in var(--sl-motion-fast) var(--sl-motion-ease);
 }
 
@@ -543,10 +619,14 @@
   gap: 4px;
   padding: 4px 6px;
   border-radius: var(--sl-radius-pill);
-  background: var(--sl-surface-glass);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--sl-border-strong);
-  box-shadow: var(--sl-shadow-card);
+  background: var(--sl-lg-surface-chrome, var(--sl-surface-glass));
+  backdrop-filter: blur(18px) saturate(1.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.38);
+  border: 1.5px solid var(--sl-lg-border-water, var(--sl-border-strong));
+  box-shadow:
+    inset 0 1.5px 0 var(--sl-lg-rim-top, rgba(255, 255, 255, 0.72)),
+    inset 0 -1px 0 var(--sl-lg-rim-bottom, rgba(255, 255, 255, 0.2)),
+    var(--sl-lg-shadow-chrome, var(--sl-shadow-card));
 }
 
 .sl-space-pill-btn {
@@ -831,11 +911,45 @@
   position: relative;
 }
 
+.sl-app-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: transparent;
+}
+
+.sl-video-switcher-btn {
+  position: relative;
+}
+
+.sl-video-switcher-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--sl-radius-pill);
+  box-shadow: 0 0 0 1.5px var(--sl-card);
+  pointer-events: none;
+  transition:
+    background-color 320ms var(--sl-motion-ease),
+    transform var(--sl-motion-fast) var(--sl-motion-ease);
+}
+
+.sl-video-switcher-btn:hover .sl-video-switcher-dot {
+  transform: scale(1.2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sl-edit-banner {
     animation: none;
   }
-  .sl-space-pill-btn[data-active='true'] .sl-space-dot {
+  .sl-space-pill-btn[data-active='true'] .sl-space-dot,
+  .sl-video-switcher-btn:hover .sl-video-switcher-dot {
     transform: none;
   }
 }
@@ -844,6 +958,7 @@
   animation: none;
 }
 
-:root[data-reduce-motion='true'] .sl-space-pill-btn[data-active='true'] .sl-space-dot {
+:root[data-reduce-motion='true'] .sl-space-pill-btn[data-active='true'] .sl-space-dot,
+:root[data-reduce-motion='true'] .sl-video-switcher-btn:hover .sl-video-switcher-dot {
   transform: none;
 }

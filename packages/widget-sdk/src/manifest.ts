@@ -24,7 +24,7 @@ export type ManifestResult =
   | { ok: true; manifest: WidgetManifest; warnings: string[] }
   | { ok: false; errors: string[]; warnings: string[] };
 
-const KNOWN_PERMISSIONS = new Set(['storage', 'history', 'downloads', 'audio', 'geolocation']);
+const KNOWN_PERMISSIONS = new Set(['storage', 'history', 'downloads', 'audio', 'geolocation', 'system']);
 export const KNOWN_KEYS: ReadonlySet<string> = new Set([
   'id', 'name', 'version', 'apiVersion', 'kind', 'entry', 'card', 'icon', 'description', 'size', 'permissions',
   'settings', 'refresh', '$schema', 'author', 'homepage', 'license',

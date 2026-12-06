@@ -1,9 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
   Download,
+  ExternalLink,
+  Film,
   Keyboard,
   LayoutGrid,
   Layers,
@@ -12,6 +23,7 @@ import {
   Puzzle,
   RotateCcw,
   Shield,
+  SkipForward,
   Sliders,
   Sparkles,
   Trash2,
@@ -26,6 +38,13 @@ import { buildExportBundle } from '../store/exportBundle';
 import { DEFAULT_SETTINGS } from '../store/seedData';
 import { useStarlightStore } from '../store/useStarlightStore';
 import { exportThemeJson, MAX_THEME_FILE_BYTES, parseImportedTheme } from '../theme/applyTheme';
+import {
+  DEFAULT_STAR_VID_ID,
+  isValidStarVidId,
+  STAR_VIDS,
+  TYPE_GARDEN_URL,
+} from '../theme/starVids';
+import { StarGardenThumb } from '../base/StarGardenThumb';
 import type {
   DensityMode,
   NewCardPlacement,
@@ -61,12 +80,19 @@ const ACCENT_PRESETS = [
 const FONT_OPTIONS = ['Onest', 'Inter', 'Segoe UI', 'System UI'] as const;
 
 const WALLPAPER_OPTIONS: Array<{ kind: WallpaperKind; label: string }> = [
+  { kind: 'video', label: 'Video animado' },
   { kind: 'mica', label: 'Mica' },
   { kind: 'acrylic', label: 'Acrílico' },
   { kind: 'solid', label: 'Color sólido' },
   { kind: 'gradient', label: 'Degradado' },
   { kind: 'image', label: 'Imagen' },
 ];
+
+const ROTATE_INTERVAL_OPTIONS = [
+  { seconds: 15, label: '15 s' },
+  { seconds: 30, label: '30 s' },
+  { seconds: 60, label: '60 s' },
+] as const;
 
 const SHORTCUT_ITEMS: Array<{ key: keyof ShortcutMap; label: string; desc: string }> = [
   { key: 'commandPalette', label: 'Paleta', desc: 'Abrir paleta de direcciones y comandos' },
@@ -139,6 +165,156 @@ function FoldGroup({ open, children }: { open: boolean; children: ReactNode }) {
   );
 }
 
+interface StarVidsGalleryProps {
+  space: Space;
+  onSelectVideo: (
+    spaceId: string,
+    videoId: string,
+    options?: { autoRotate?: boolean; rotateSeconds?: number },
+  ) => void;
+  onCycleVideo: (spaceId: string, direction?: 1 | -1) => void;
+  onOpenTypeGarden: () => void;
+}
+
+function StarVidsGallery({
+  space,
+  onSelectVideo,
+  onCycleVideo,
+  onOpenTypeGarden,
+}: StarVidsGalleryProps) {
+  const isVideoActive = space.wallpaper?.kind === 'video';
+  const activeVideoId =
+    isVideoActive && isValidStarVidId(space.wallpaper?.value)
+      ? space.wallpaper!.value
+      : undefined;
+  const targetVideoId = activeVideoId ?? DEFAULT_STAR_VID_ID;
+  const autoRotate = isVideoActive ? Boolean(space.wallpaper?.autoRotate) : false;
+  const rotateSeconds =
+    isVideoActive && typeof space.wallpaper?.rotateSeconds === 'number'
+      ? space.wallpaper.rotateSeconds
+      : 30;
+
+  return (
+    <div className="sl-starvid-panel">
+      <div className="sl-starvid-controls">
+        <button
+          type="button"
+          className="sl-btn sl-btn--secondary sl-btn--sm"
+          onClick={() => onCycleVideo(space.id, 1)}
+        >
+          <SkipForward size={14} aria-hidden="true" />
+          <span>Siguiente video</span>
+        </button>
+
+        <div className="sl-starvid-rotate-group">
+          <div className="sl-starvid-rotate-toggle">
+            <span className="sl-starvid-rotate-label">Rotación automática</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoRotate}
+              aria-label="Rotación automática"
+              className="sl-toggle"
+              onClick={() =>
+                onSelectVideo(space.id, targetVideoId, {
+                  autoRotate: !autoRotate,
+                  rotateSeconds,
+                })
+              }
+            >
+              <span className="sl-toggle-thumb" />
+            </button>
+          </div>
+
+          <div className="sl-segmented" role="group" aria-label="Intervalo de rotación">
+            {ROTATE_INTERVAL_OPTIONS.map((opt) => (
+              <button
+                key={opt.seconds}
+                type="button"
+                className={`sl-segmented-btn${rotateSeconds === opt.seconds ? ' sl-segmented-btn--active' : ''}`}
+                aria-pressed={rotateSeconds === opt.seconds}
+                onClick={() =>
+                  onSelectVideo(space.id, targetVideoId, {
+                    autoRotate,
+                    rotateSeconds: opt.seconds,
+                  })
+                }
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="sl-starvid-grid"
+        role="group"
+        aria-label="Galería de fondos animados Star-Vids"
+      >
+        {STAR_VIDS.map((vid) => {
+          const isSelected = isVideoActive && activeVideoId === vid.id;
+          return (
+            <button
+              key={vid.id}
+              type="button"
+              className={`sl-starvid-tile${isSelected ? ' sl-starvid-tile--active' : ''}`}
+              data-active={isSelected ? 'true' : undefined}
+              data-starvid-id={vid.id}
+              aria-pressed={isSelected}
+              style={{ '--sl-starvid-accent': vid.palette.accent } as CSSProperties}
+              onClick={() =>
+                onSelectVideo(space.id, vid.id, {
+                  autoRotate,
+                  rotateSeconds,
+                })
+              }
+            >
+              <div className="sl-starvid-thumb">
+                <StarGardenThumb item={vid} className="sl-starvid-poster" />
+                {isSelected ? (
+                  <span
+                    className="sl-starvid-active-pill"
+                    style={{ backgroundColor: vid.palette.accent }}
+                  >
+                    Activo
+                  </span>
+                ) : null}
+              </div>
+              <div className="sl-starvid-meta">
+                <div className="sl-starvid-title-row">
+                  <span
+                    className="sl-starvid-swatch"
+                    style={{ backgroundColor: vid.palette.accent }}
+                    aria-hidden="true"
+                  />
+                  <span className="sl-starvid-name">{vid.name}</span>
+                </div>
+                <span className="sl-starvid-desc">{vid.description}</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="sl-starvid-attribution" role="note">
+        <div className="sl-starvid-attribution-copy">
+          <Film size={15} className="sl-starvid-attribution-icon" aria-hidden="true" />
+          <span>Animaciones generativas inspiradas en Type Garden</span>
+        </div>
+        <button
+          type="button"
+          className="sl-btn sl-btn--secondary sl-btn--sm sl-starvid-attribution-btn"
+          onClick={onOpenTypeGarden}
+        >
+          <ExternalLink size={13} aria-hidden="true" />
+          <span>type-garden.vercel.app</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function SettingsSheet() {
   // Focus trap + restore for this modal (MEDIO 19).
   const dialogFocusRef = useDialogFocus<HTMLElement>();
@@ -169,7 +345,15 @@ export function SettingsSheet() {
   const deleteSpace = useStarlightStore((s) => s.deleteSpace);
   const closePrivateSpace = useStarlightStore((s) => s.closePrivateSpace);
   const setActiveSpace = useStarlightStore((s) => s.setActiveSpace);
+  const setSpaceVideoWallpaper = useStarlightStore((s) => s.setSpaceVideoWallpaper);
+  const cycleSpaceVideoWallpaper = useStarlightStore((s) => s.cycleSpaceVideoWallpaper);
+  const addWebCard = useStarlightStore((s) => s.addWebCard);
   const pushToast = useStarlightStore((s) => s.pushToast);
+
+  const handleOpenTypeGarden = useCallback(() => {
+    addWebCard(TYPE_GARDEN_URL);
+    setActiveOverlay(null);
+  }, [addWebCard, setActiveOverlay]);
 
   const sortedSpaces = useMemo(
     () => [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
@@ -243,6 +427,8 @@ export function SettingsSheet() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [recordingShortcut, settings.shortcuts, updateSettings]);
 
+  const activeSpace: Space | undefined =
+    sortedSpaces.find((sp) => sp.id === activeSpaceId) ?? sortedSpaces[0];
   const selectedSpace: Space | undefined =
     sortedSpaces.find((sp) => sp.id === editingSpaceId) ?? sortedSpaces[0];
   const selectedSpaceIsPrivate = Boolean(
@@ -487,6 +673,23 @@ export function SettingsSheet() {
                     </div>
                   </div>
                 </section>
+
+                {activeSpace ? (
+                  <section className="sl-settings-section">
+                    <div className="sl-starvid-section-head">
+                      <h4 className="sl-settings-section-title">Fondos animados (Star-Vids)</h4>
+                      <span className="sl-settings-desc">
+                        Espacio activo: «{activeSpace.name}». Cambiar el video adapta automáticamente el color del navegador.
+                      </span>
+                    </div>
+                    <StarVidsGallery
+                      space={activeSpace}
+                      onSelectVideo={setSpaceVideoWallpaper}
+                      onCycleVideo={cycleSpaceVideoWallpaper}
+                      onOpenTypeGarden={handleOpenTypeGarden}
+                    />
+                  </section>
+                ) : null}
 
                 <section className="sl-settings-section">
                   <h4 className="sl-settings-section-title">Cuadrícula y forma</h4>
@@ -887,7 +1090,17 @@ export function SettingsSheet() {
                                 type="button"
                                 className={`sl-segmented-btn${currentKind === opt.kind ? ' sl-segmented-btn--active' : ''}`}
                                 aria-pressed={currentKind === opt.kind}
-                                onClick={() =>
+                                onClick={() => {
+                                  if (opt.kind === 'video') {
+                                    const existingId = isValidStarVidId(selectedSpace.wallpaper?.value)
+                                      ? selectedSpace.wallpaper!.value!
+                                      : DEFAULT_STAR_VID_ID;
+                                    setSpaceVideoWallpaper(selectedSpace.id, existingId, {
+                                      autoRotate: selectedSpace.wallpaper?.autoRotate ?? false,
+                                      rotateSeconds: selectedSpace.wallpaper?.rotateSeconds ?? 30,
+                                    });
+                                    return;
+                                  }
                                   updateSpace(selectedSpace.id, {
                                     wallpaper: {
                                       kind: opt.kind,
@@ -901,8 +1114,8 @@ export function SettingsSheet() {
                                               ? selectedSpace.wallpaper?.value || ''
                                               : undefined,
                                     },
-                                  })
-                                }
+                                  });
+                                }}
                               >
                                 {opt.label}
                               </button>
@@ -910,6 +1123,17 @@ export function SettingsSheet() {
                           })}
                         </div>
                       </div>
+
+                      {selectedSpace.wallpaper?.kind === 'video' && (
+                        <div className="sl-fold-panel">
+                          <StarVidsGallery
+                            space={selectedSpace}
+                            onSelectVideo={setSpaceVideoWallpaper}
+                            onCycleVideo={cycleSpaceVideoWallpaper}
+                            onOpenTypeGarden={handleOpenTypeGarden}
+                          />
+                        </div>
+                      )}
 
                       {selectedSpace.wallpaper?.kind === 'solid' && (
                         <div className="sl-fold-panel" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

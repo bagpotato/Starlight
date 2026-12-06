@@ -1263,7 +1263,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "sl-adblock"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "adblock",
  "reqwest",
@@ -1277,7 +1277,7 @@ dependencies = [
 
 [[package]]
 name = "sl-core"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1290,7 +1290,7 @@ dependencies = [
 
 [[package]]
 name = "sl-engine"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1308,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "sl-import"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1319,8 +1319,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sl-installer"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "webview2-com",
+ "windows",
+ "windows-core",
+ "zip",
+]
+
+[[package]]
 name = "sl-ipc"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1331,7 +1345,7 @@ dependencies = [
 
 [[package]]
 name = "sl-shell"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1356,7 +1370,7 @@ dependencies = [
 
 [[package]]
 name = "sl-update"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -1373,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "sl-widgets"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

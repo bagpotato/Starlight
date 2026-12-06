@@ -19,6 +19,7 @@ import {
   validateImportBundle,
 } from '../security/validate';
 import { applyTheme } from '../theme/applyTheme';
+import { getNextStarVid, getStarVidById, isValidStarVidId } from '../theme/starVids';
 import type { TileNav } from '../types/contracts';
 import {
   DEFAULT_PROFILE_ID,
@@ -187,6 +188,12 @@ export interface StarlightActions {
   /** Ctrl+Plus / Ctrl+Minus / Ctrl+0 on a web card (remembered per site). */
   zoomCard: (cardId: CardId, dir: 'in' | 'out' | 'reset') => void;
   updateSpace: (spaceId: SpaceId, patch: Partial<Pick<Space, 'name' | 'accent' | 'wallpaper'>>) => void;
+  setSpaceVideoWallpaper: (
+    spaceId: SpaceId,
+    videoId: string,
+    options?: { autoRotate?: boolean; rotateSeconds?: number },
+  ) => void;
+  cycleSpaceVideoWallpaper: (spaceId: SpaceId, direction?: 1 | -1) => void;
   moveSpace: (spaceId: SpaceId, delta: number) => void;
   deleteSpace: (spaceId: SpaceId) => void;
   setSpaceLayout: (
@@ -680,6 +687,8 @@ export const INTENT_ACTIONS = [
   'clearLocalBrowsingData',
   'zoomCard',
   'updateSpace',
+  'setSpaceVideoWallpaper',
+  'cycleSpaceVideoWallpaper',
   'moveSpace',
   'deleteSpace',
   'setSpaceLayout',
@@ -1120,6 +1129,20 @@ function sanitizeWallpaperDraft(raw: unknown): WallpaperConfig | undefined {
     if (raw.value === undefined || raw.value === '') return { kind, value: '' };
     return isSafeWallpaperImage(raw.value) ? { kind, value: raw.value } : undefined;
   }
+  if (kind === 'video') {
+    if (!isValidStarVidId(raw.value)) return undefined;
+    const autoRotate = typeof raw.autoRotate === 'boolean' ? raw.autoRotate : undefined;
+    const rotateSeconds =
+      typeof raw.rotateSeconds === 'number' && Number.isFinite(raw.rotateSeconds)
+        ? Math.round(Math.min(600, Math.max(10, raw.rotateSeconds)))
+        : undefined;
+    return {
+      kind,
+      value: raw.value,
+      ...(autoRotate !== undefined ? { autoRotate } : {}),
+      ...(rotateSeconds !== undefined ? { rotateSeconds } : {}),
+    };
+  }
   return undefined;
 }
 
@@ -1450,13 +1473,73 @@ export const useStarlightStore = create<StarlightStore>()(
       set((state) => {
         const space = state.spaces.find((s) => s.id === spaceId);
         if (!space) return;
+        const hasExplicitAccent = typeof patch.accent === 'string' && isHexColor(patch.accent);
         if (typeof patch.name === 'string') space.name = patch.name.slice(0, 80);
-        if (typeof patch.accent === 'string' && isHexColor(patch.accent)) space.accent = patch.accent;
+        if (hasExplicitAccent) space.accent = patch.accent as string;
         if ('wallpaper' in patch) {
           const wp = sanitizeWallpaperDraft(patch.wallpaper);
-          if (wp) space.wallpaper = wp;
+          if (wp) {
+            space.wallpaper = wp;
+            if (wp.kind === 'video' && !hasExplicitAccent) {
+              const video = getStarVidById(wp.value);
+              if (video) space.accent = video.palette.accent;
+            }
+          }
         }
       });
+      if (get().activeSpaceId === spaceId) applyCurrentTheme(get());
+      schedulePersist();
+    },
+
+    setSpaceVideoWallpaper: (spaceId, videoId, options) => {
+      const video = getStarVidById(videoId);
+      if (!video) return;
+      let changed = false;
+      set((state) => {
+        const space = state.spaces.find((s) => s.id === spaceId);
+        if (!space) return;
+        const prevWp = space.wallpaper?.kind === 'video' ? space.wallpaper : undefined;
+        const autoRotate =
+          typeof options?.autoRotate === 'boolean' ? options.autoRotate : (prevWp?.autoRotate ?? false);
+        const rotateSeconds =
+          typeof options?.rotateSeconds === 'number' && Number.isFinite(options.rotateSeconds)
+            ? Math.round(Math.min(600, Math.max(10, options.rotateSeconds)))
+            : (prevWp?.rotateSeconds ?? 30);
+        space.wallpaper = {
+          kind: 'video',
+          value: video.id,
+          autoRotate,
+          rotateSeconds,
+        };
+        space.accent = video.palette.accent;
+        changed = true;
+      });
+      if (!changed) return;
+      if (get().activeSpaceId === spaceId) applyCurrentTheme(get());
+      schedulePersist();
+    },
+
+    cycleSpaceVideoWallpaper: (spaceId, direction = 1) => {
+      let changed = false;
+      set((state) => {
+        const space = state.spaces.find((s) => s.id === spaceId);
+        if (!space) return;
+        const prevWp = space.wallpaper?.kind === 'video' ? space.wallpaper : undefined;
+        const step: 1 | -1 = direction === -1 ? -1 : 1;
+        const next = getNextStarVid(prevWp?.value, step);
+        if (!next) return;
+        const autoRotate = prevWp?.autoRotate ?? false;
+        const rotateSeconds = prevWp?.rotateSeconds ?? 30;
+        space.wallpaper = {
+          kind: 'video',
+          value: next.id,
+          autoRotate,
+          rotateSeconds,
+        };
+        space.accent = next.palette.accent;
+        changed = true;
+      });
+      if (!changed) return;
       if (get().activeSpaceId === spaceId) applyCurrentTheme(get());
       schedulePersist();
     },
@@ -1666,22 +1749,17 @@ export const useStarlightStore = create<StarlightStore>()(
         if (!space) return;
         pushUndoSnapshot(state);
 
-        const metricId = generateUuidV4();
+        const clockId = generateUuidV4();
         const tasksId = generateUuidV4();
         const notesId = generateUuidV4();
 
-        state.cards[metricId] = {
-          id: metricId,
+        state.cards[clockId] = {
+          id: clockId,
           kind: 'widget',
-          widgetId: 'metric-ingresos',
-          title: 'Resumen',
-          pill: 'Hoy',
-          instanceSettings: {
-            value: '$ 12.480',
-            delta: '+8,2 %',
-            comparison: 'vs. semana anterior',
-            series: [18, 22, 20, 26, 25, 31, 34, 38],
-          },
+          widgetId: 'clock-world',
+          title: 'Reloj',
+          pill: 'Local',
+          instanceSettings: {},
         };
         state.cards[tasksId] = {
           id: tasksId,
@@ -1709,13 +1787,13 @@ export const useStarlightStore = create<StarlightStore>()(
         state.webTiles[webCardId] = createInitialWebTile(webCard);
 
         space.layouts.xl = [
-          { i: metricId, x: 0, y: 0, w: 4, h: 2 },
+          { i: clockId, x: 0, y: 0, w: 4, h: 2 },
           { i: tasksId, x: 4, y: 0, w: 4, h: 2 },
           { i: notesId, x: 8, y: 0, w: 4, h: 2 },
           { i: webCardId, x: 0, y: 2, w: 12, h: 4 },
         ];
         space.layouts.lg = [
-          { i: metricId, x: 0, y: 0, w: 4, h: 2 },
+          { i: clockId, x: 0, y: 0, w: 4, h: 2 },
           { i: tasksId, x: 4, y: 0, w: 4, h: 2 },
           { i: notesId, x: 0, y: 2, w: 4, h: 2 },
           { i: webCardId, x: 4, y: 2, w: 4, h: 4 },

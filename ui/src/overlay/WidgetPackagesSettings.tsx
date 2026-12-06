@@ -11,6 +11,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   downloads: 'Ver las descargas',
   audio: 'Controlar el audio de las tarjetas',
   geolocation: 'Ubicación',
+  system: 'Ver métricas del sistema (CPU y memoria)',
 };
 
 export function widgetPermissionLabel(permission: string): string {

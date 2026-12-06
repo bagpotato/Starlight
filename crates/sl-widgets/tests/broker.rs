@@ -88,6 +88,9 @@ impl HostServices for MockHost {
     fn history_search(&mut self, _q: &str, limit: u32) -> Result<Vec<HistoryItem>, RpcError> {
         Ok(vec![HistoryItem { url: "https://a.b".into(), title: "A".into(), visited_at: f64::from(limit) }])
     }
+    fn system_metrics(&mut self) -> Result<SystemMetrics, RpcError> {
+        Ok(SystemMetrics { cpu_percent: 41.5, ram_used_gb: 9.2, ram_total_gb: 16.0, ram_percent: 57.5, cores: 8 })
+    }
 }
 
 const INST: &str = "card-1";
@@ -407,4 +410,24 @@ fn geo_rate_limit() {
     assert_eq!(code(call(&mut b, &mut h, "geo.current", json!({}))), ErrorCode::RateLimited);
     clock.advance(10_000);
     assert_eq!(code(call(&mut b, &mut h, "geo.current", json!({}))), ErrorCode::Unsupported);
+}
+
+#[test]
+fn system_metrics_requires_permission() {
+    let (mut b, mut h, _) = broker_with(json!([]));
+    let r = b.handle_message(INST, r#"{"type":"call","id":1,"method":"system.metrics","params":{}}"#, &mut h);
+    match r {
+        Reply::Send(HostMessage::Result { error: Some(e), .. }) => {
+            assert_eq!(e.code, ErrorCode::PermissionDenied);
+            assert_eq!(e.permission.as_deref(), Some("system"));
+        }
+        other => panic!("unexpected reply {other:?}"),
+    }
+
+    let (mut b, mut h, _) = broker_with(json!(["system"]));
+    let got = call(&mut b, &mut h, "system.metrics", json!({})).unwrap();
+    assert_eq!(
+        got,
+        json!({"cpuPercent": 41.5, "ramUsedGb": 9.2, "ramTotalGb": 16.0, "ramPercent": 57.5, "cores": 8})
+    );
 }

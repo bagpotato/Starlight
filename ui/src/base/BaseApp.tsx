@@ -20,9 +20,12 @@ import { TitleSpaceSwitcher } from './TitleSpaceSwitcher';
 import { TitleMediaControl } from './TitleMediaControl';
 import { AiPanel } from './AiPanel';
 import { spaceIdForCard } from './mediaSources';
-import { Sparkles } from 'lucide-react';
+import { Film, Sparkles } from 'lucide-react';
+import { getStarVidById } from '../theme/starVids';
 import './aiPanel.css';
 import { TitleBar, type WindowAction } from './TitleBar';
+import { VideoWallpaper } from './VideoWallpaper';
+import { generateAmbientLensMap } from './liquidGlass';
 
 let mockPermissionRequestId = 1;
 
@@ -63,6 +66,7 @@ export function BaseApp() {
   const setActiveSpace = useStarlightStore((s) => s.setActiveSpace);
   const addSpace = useStarlightStore((s) => s.addSpace);
   const setSpaceLayout = useStarlightStore((s) => s.setSpaceLayout);
+  const cycleSpaceVideoWallpaper = useStarlightStore((s) => s.cycleSpaceVideoWallpaper);
   const addWebCard = useStarlightStore((s) => s.addWebCard);
   const applyTemplateToSpace = useStarlightStore((s) => s.applyTemplateToSpace);
   const closeCard = useStarlightStore((s) => s.closeCard);
@@ -484,6 +488,23 @@ export function BaseApp() {
     [activeSpace],
   );
 
+  const activeStarVid = useMemo(
+    () =>
+      activeSpace?.wallpaper?.kind === 'video'
+        ? getStarVidById(activeSpace.wallpaper.value)
+        : undefined,
+    [activeSpace],
+  );
+
+  const handleAutoCycleWallpaper = useCallback(() => {
+    if (activeSpace) {
+      cycleSpaceVideoWallpaper(activeSpace.id);
+    }
+  }, [activeSpace, cycleSpaceVideoWallpaper]);
+
+  const cardLensUrl = useMemo(() => generateAmbientLensMap(160, 120, 18, 22), []);
+  const railLensUrl = useMemo(() => generateAmbientLensMap(120, 260, 18, 22), []);
+
   return (
     <div
       className="sl-app-shell"
@@ -497,6 +518,17 @@ export function BaseApp() {
         ...wallpaperStyle,
       }}
     >
+      {activeSpace?.wallpaper?.kind === 'video' ? (
+        <VideoWallpaper
+          videoId={activeSpace.wallpaper.value}
+          autoRotate={activeSpace.wallpaper.autoRotate}
+          rotateSeconds={activeSpace.wallpaper.rotateSeconds}
+          reduceMotion={settings.reduceMotion}
+          paused={Boolean(focusedCardId)}
+          onAutoCycle={handleAutoCycleWallpaper}
+        />
+      ) : null}
+
       <svg className="sl-svg-defs" aria-hidden="true" width="0" height="0">
         <defs>
           <filter id="sl-gooey-filter">
@@ -509,6 +541,54 @@ export function BaseApp() {
             />
             <feComposite in="SourceGraphic" in2="goo" operator="atop" />
           </filter>
+          {cardLensUrl ? (
+            <filter
+              id="sl-glass-lens-card"
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              filterUnits="objectBoundingBox"
+              colorInterpolationFilters="sRGB"
+            >
+              <feImage
+                href={cardLensUrl}
+                preserveAspectRatio="none"
+                result="cardLensMap"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="cardLensMap"
+                scale={14}
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          ) : null}
+          {railLensUrl ? (
+            <filter
+              id="sl-glass-lens-rail"
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              filterUnits="objectBoundingBox"
+              colorInterpolationFilters="sRGB"
+            >
+              <feImage
+                href={railLensUrl}
+                preserveAspectRatio="none"
+                result="railLensMap"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="railLensMap"
+                scale={14}
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          ) : null}
         </defs>
       </svg>
 
@@ -550,6 +630,31 @@ export function BaseApp() {
                   setKeyboardFocusCard(id);
                 }}
               />
+              {activeSpace && !activeIsPrivate ? (
+                <button
+                  type="button"
+                  className="sl-titlebar-icon-btn sl-video-switcher-btn"
+                  data-active={activeSpace.wallpaper?.kind === 'video' ? 'true' : undefined}
+                  aria-label={
+                    activeStarVid
+                      ? `Cambiar fondo animado (Star-Vids) · ${activeStarVid.name}`
+                      : 'Cambiar fondo animado (Star-Vids)'
+                  }
+                  title={
+                    activeStarVid
+                      ? `${activeStarVid.name} — Cambiar fondo animado (Star-Vids)`
+                      : 'Cambiar fondo animado (Star-Vids)'
+                  }
+                  onClick={() => cycleSpaceVideoWallpaper(activeSpace.id)}
+                >
+                  <Film size={15} aria-hidden="true" />
+                  <span
+                    className="sl-video-switcher-dot"
+                    style={{ backgroundColor: activeStarVid?.palette.accent ?? activeSpace.accent }}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : null}
               {!activeIsPrivate ? (
                 <button
                   type="button"

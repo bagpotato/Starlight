@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlight</title>
+  <style>
+    :root {
+      --bg: #f3f1e8;
+      --ink: #141311;
+      --ink-soft: #5c584f;
+      --accent: #16228a;
+      --danger: #f23b1a;
+      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 28px 34px;
+      gap: 20px;
+      cursor: grab;
+    }
+
+    .stage:active {
+      cursor: grabbing;
+    }
+
+    .close-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(20, 19, 17, 0.42);
+      font-size: 17px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-spring);
+    }
+
+    .close-btn:hover {
+      background: rgba(20, 19, 17, 0.08);
+      color: var(--ink);
+    }
+
+    .close-btn:active {
+      transform: scale(0.92);
+    }
+
+    .close-btn:focus-visible,
+    .action-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .video-wrap {
+      width: 100%;
+      max-width: 610px;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #introVideo {
+      width: 100%;
+      height: 100%;
+      max-height: 295px;
+      object-fit: contain;
+      display: block;
+      border: none;
+      outline: none;
+      background: transparent;
+    }
+
+    .controls {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      gap: 10px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      height: 40px;
+      min-width: 148px;
+      padding: 0 30px;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -12px rgba(20, 19, 17, 0.55);
+      transition:
+        background-color 160ms ease,
+        transform 200ms var(--ease-spring),
+        box-shadow 200ms ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: #272522;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -14px rgba(22, 34, 138, 0.45);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .action-btn[hidden],
+    .progress-wrap[hidden],
+    .error-text[hidden] {
+      display: none;
+    }
+
+    .progress-wrap {
+      width: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(20, 19, 17, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 78%, var(--danger) 100%);
+      transition: width 220ms var(--ease-out);
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+    }
+
+    .error-text {
+      margin: 0;
+      font-size: 12px;
+      color: #a82008;
+      text-align: center;
+      max-width: 440px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .close-btn,
+      .action-btn,
+      .progress-fill {
+        transition-duration: 1ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <button type="button" class="close-btn" id="closeBtn" aria-label="Cerrar" title="Cerrar">×</button>
+
+    <div class="video-wrap">
+      <video id="introVideo" src="./intro.mp4" autoplay loop muted playsinline preload="auto"></video>
+    </div>
+
+    <div class="controls">
+      <p class="error-text" id="errorText" role="alert" hidden></p>
+
+      <button type="button" class="action-btn" id="installBtn">Install</button>
+
+      <div class="progress-wrap" id="progressWrap" hidden>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-pct" id="pctLabel">0%</span>
+      </div>
+
+      <button type="button" class="action-btn" id="openBtn" hidden>Open Starlight</button>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const hasWv = Boolean(window.chrome && window.chrome.webview);
+      const postHost = (msg) => {
+        if (hasWv) window.chrome.webview.postMessage(msg);
+      };
+
+      const stage = document.getElementById('stage');
+      const video = document.getElementById('introVideo');
+      const closeBtn = document.getElementById('closeBtn');
+      const installBtn = document.getElementById('installBtn');
+      const openBtn = document.getElementById('openBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressFill = document.getElementById('progressFill');
+      const pctLabel = document.getElementById('pctLabel');
+      const errorText = document.getElementById('errorText');
+
+      const state = {
+        mode: 'install',
+        installDir: '',
+        sampledBg: false,
+      };
+
+      // Match the page background to the exact top-left video pixel so there is zero visible border.
+      function sampleVideoBackground() {
+        if (state.sampledBg || !video.videoWidth || !video.videoHeight) return;
+        try {
+          const probe = document.createElement('canvas');
+          probe.width = 1;
+          probe.height = 1;
+          const pctx = probe.getContext('2d');
+          if (!pctx) return;
+          pctx.drawImage(video, 4, 4, 1, 1, 0, 0, 1, 1);
+          const [r, g, b, a] = pctx.getImageData(0, 0, 1, 1).data;
+          if (a > 200) {
+            const rgb = `rgb(${r}, ${g}, ${b})`;
+            document.documentElement.style.setProperty('--bg', rgb);
+            document.documentElement.style.background = rgb;
+            document.body.style.background = rgb;
+            state.sampledBg = true;
+          }
+        } catch {
+          // Keep warm cream fallback if canvas readback is unavailable.
+        }
+      }
+
+      video.addEventListener('loadeddata', sampleVideoBackground);
+      video.addEventListener('playing', sampleVideoBackground);
+      video.play().catch(() => {});
+
+      stage.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        postHost({ type: 'drag' });
+      });
+
+      closeBtn.addEventListener('click', () => postHost({ type: 'close' }));
+
+      function showIdle() {
+        installBtn.hidden = false;
+        installBtn.textContent = state.mode === 'uninstall' ? 'Uninstall' : 'Install';
+        progressWrap.hidden = true;
+        openBtn.hidden = true;
+      }
+
+      function showWorking(percent = 2) {
+        errorText.hidden = true;
+        installBtn.hidden = true;
+        openBtn.hidden = true;
+        progressWrap.hidden = false;
+        progressFill.style.width = `${percent}%`;
+        pctLabel.textContent = `${percent}%`;
+      }
+
+      function showDone() {
+        errorText.hidden = true;
+        installBtn.hidden = true;
+        progressWrap.hidden = true;
+        openBtn.hidden = false;
+        openBtn.textContent = state.mode === 'uninstall' ? 'Close' : 'Open Starlight';
+      }
+
+      installBtn.addEventListener('click', () => {
+        showWorking(2);
+        if (state.mode === 'uninstall') {
+          if (hasWv) {
+            postHost({ type: 'uninstall', removeUserData: false });
+          } else {
+            simulatePreview();
+          }
+          return;
+        }
+        if (hasWv) {
+          postHost({
+            type: 'install',
+            installDir: state.installDir,
+            desktopShortcut: true,
+            makeDefault: false,
+          });
+        } else {
+          simulatePreview();
+        }
+      });
+
+      openBtn.addEventListener('click', () => {
+        if (state.mode === 'uninstall') {
+          postHost({ type: 'close' });
+          return;
+        }
+        postHost({
+          type: 'launch',
+          installDir: state.installDir,
+          makeDefault: false,
+        });
+      });
+
+      function simulatePreview() {
+        const steps = [18, 46, 74, 94, 100];
+        let idx = 0;
+        const next = () => {
+          if (idx >= steps.length) {
+            showDone();
+            return;
+          }
+          const p = steps[idx++];
+          progressFill.style.width = `${p}%`;
+          pctLabel.textContent = `${p}%`;
+          setTimeout(next, 320);
+        };
+        setTimeout(next, 240);
+      }
+
+      if (hasWv) {
+        window.chrome.webview.addEventListener('message', (ev) => {
+          const msg = ev.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'init') {
+            state.mode = msg.mode === 'uninstall' ? 'uninstall' : 'install';
+            if (msg.defaultDir) state.installDir = msg.defaultDir;
+            showIdle();
+          } else if (msg.type === 'progress') {
+            const p = Math.max(0, Math.min(100, Number(msg.percent) || 0));
+            progressFill.style.width = `${p}%`;
+            pctLabel.textContent = `${p}%`;
+          } else if (msg.type === 'done') {
+            if (msg.installDir) state.installDir = msg.installDir;
+            showDone();
+          } else if (msg.type === 'error') {
+            showIdle();
+            errorText.hidden = false;
+            errorText.textContent = msg.message || 'Error';
+          }
+        });
+      }
+
+      showIdle();
+      postHost({ type: 'ready' });
+    })();
+  </script>
+</body>
+</html>

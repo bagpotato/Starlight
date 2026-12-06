@@ -2,7 +2,7 @@
 // instance so a widget can run standalone (Vite dev server, tests). It enforces the same
 // permission rules in a simplified form, but it is NOT a security boundary.
 
-import { INIT_MESSAGE, PROTOCOL_VERSION, type HostMessage, type PermissionState, type ThemeTokens, type ToastKind, type WidgetSize } from '../protocol.js';
+import { INIT_MESSAGE, PROTOCOL_VERSION, type HostMessage, type PermissionState, type SystemMetrics, type ThemeTokens, type ToastKind, type WidgetSize } from '../protocol.js';
 import { matchHostPattern, validateManifest, type WidgetManifest } from '../manifest.js';
 
 export interface StorageLike {
@@ -35,6 +35,8 @@ export interface MockHostOptions {
   onToast?: (message: string, kind: ToastKind) => void;
   onOpenUrl?: (url: string) => void;
   log?: (...args: unknown[]) => void;
+  /** Custom response for `system.metrics` (`null` simulates `unsupported`). */
+  systemMetrics?: (() => SystemMetrics) | SystemMetrics | null;
   /** Factory for the channel (tests). Default: `new MessageChannel()`. */
   channel?: () => MessageChannel;
 }
@@ -267,6 +269,12 @@ export function createMockHost(opts: MockHostOptions): MockHost {
       case 'geo.current':
         need('geolocation');
         return { latitude: 40.4168, longitude: -3.7038, accuracyM: 5000 };
+      case 'system.metrics':
+        need('system');
+        if (opts.systemMetrics === null) fail('unsupported', 'system metrics unavailable');
+        if (typeof opts.systemMetrics === 'function') return opts.systemMetrics();
+        if (opts.systemMetrics) return opts.systemMetrics;
+        return { cpuPercent: 24, ramUsedGb: 7.2, ramTotalGb: 16, ramPercent: 45, cores: 8 };
       case 'permissions.query':
         return states();
       case 'permissions.request': {
