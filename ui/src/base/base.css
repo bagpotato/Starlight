@@ -826,3 +826,24 @@
   color: #7c6cf0;
   flex-shrink: 0;
 }
+
+.sl-app-shell {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-edit-banner {
+    animation: none;
+  }
+  .sl-space-pill-btn[data-active='true'] .sl-space-dot {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-edit-banner {
+  animation: none;
+}
+
+:root[data-reduce-motion='true'] .sl-space-pill-btn[data-active='true'] .sl-space-dot {
+  transform: none;
+}

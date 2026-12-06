@@ -8,14 +8,16 @@ import {
   Minus,
   PanelLeft,
   Pencil,
-  Search,
   Settings,
   Square,
   X,
 } from 'lucide-react';
+import { recordPanelOrigin } from '../theme/motionHooks';
 import type { Rect } from '../types/contracts';
 import type { OverlayPanel, Space } from '../types/model';
 import { BrandMark } from './BrandMark';
+import { FloatingNotch } from './FloatingNotch';
+import { GooeyMenu } from './GooeyMenu';
 import './base.css';
 import './iconMotion.css';
 
@@ -26,6 +28,11 @@ export interface TitleBarProps {
   editMode: boolean;
   railOpen: boolean;
   activeDownloadsCount?: number;
+  selectedCount?: number;
+  mediaActive?: boolean;
+  mediaTitle?: string;
+  onAddWebCard?: () => void;
+  onCreateSpace?: () => void;
   onToggleRail: () => void;
   onToggleEditMode: () => void;
   onOpenPanel: (panel: Exclude<OverlayPanel, null>) => void;
@@ -49,6 +56,11 @@ export function TitleBar({
   editMode,
   railOpen,
   activeDownloadsCount = 0,
+  selectedCount = 0,
+  mediaActive = false,
+  mediaTitle,
+  onAddWebCard,
+  onCreateSpace,
   onToggleRail,
   onToggleEditMode,
   onOpenPanel,
@@ -160,17 +172,36 @@ export function TitleBar({
       </div>
 
       <div className="sl-titlebar-center">
-        <button
-          type="button"
-          className="sl-search-trigger"
-          aria-label="Buscar o ir a una dirección (Ctrl+K)"
-          onClick={() => onOpenPanel('palette')}
-        >
-          <Search size={14} aria-hidden="true" />
-          <span className="sl-search-trigger-text">
-            Buscar o ir a una dirección… (Ctrl+K)
-          </span>
-        </button>
+        <FloatingNotch
+          activeSpace={activeSpace}
+          activeSpacePrivate={activeSpacePrivate}
+          editMode={editMode}
+          selectedCount={selectedCount}
+          mediaActive={mediaActive}
+          mediaTitle={mediaTitle}
+          activeDownloadsCount={activeDownloadsCount}
+          onOpenPalette={(el) => {
+            recordPanelOrigin('palette', el);
+            onOpenPanel('palette');
+          }}
+        />
+        <GooeyMenu
+          editMode={editMode}
+          onAddWebCard={(el) => {
+            recordPanelOrigin('palette', el);
+            if (onAddWebCard) onAddWebCard();
+            else onOpenPanel('palette');
+          }}
+          onOpenWidgets={(el) => {
+            recordPanelOrigin('widgets', el);
+            onOpenPanel('widgets');
+          }}
+          onToggleEditMode={onToggleEditMode}
+          onCreateSpace={() => {
+            if (onCreateSpace) onCreateSpace();
+            else onOpenPanel('newSpace');
+          }}
+        />
       </div>
 
       <div className="sl-titlebar-right">
@@ -204,7 +235,10 @@ export function TitleBar({
           type="button"
           className="sl-titlebar-pill-btn"
           title="Galería de widgets"
-          onClick={() => onOpenPanel('widgets')}
+          onClick={(e) => {
+            recordPanelOrigin('widgets', e.currentTarget);
+            onOpenPanel('widgets');
+          }}
         >
           <LayoutGrid size={13} aria-hidden="true" />
           <span>Widgets</span>
@@ -217,7 +251,10 @@ export function TitleBar({
           className="sl-titlebar-icon-btn"
           aria-label="Historial"
           title="Historial"
-          onClick={() => onOpenPanel('history')}
+          onClick={(e) => {
+            recordPanelOrigin('history', e.currentTarget);
+            onOpenPanel('history');
+          }}
         >
           <Clock size={15} aria-hidden="true" />
         </button>
@@ -227,7 +264,10 @@ export function TitleBar({
           className="sl-titlebar-icon-btn"
           aria-label="Marcadores"
           title="Marcadores"
-          onClick={() => onOpenPanel('bookmarks')}
+          onClick={(e) => {
+            recordPanelOrigin('bookmarks', e.currentTarget);
+            onOpenPanel('bookmarks');
+          }}
         >
           <Bookmark size={15} aria-hidden="true" />
         </button>
@@ -238,7 +278,10 @@ export function TitleBar({
           data-downloading={activeDownloadsCount > 0 ? 'true' : undefined}
           aria-label="Descargas"
           title="Descargas"
-          onClick={() => onOpenPanel('downloads')}
+          onClick={(e) => {
+            recordPanelOrigin('downloads', e.currentTarget);
+            onOpenPanel('downloads');
+          }}
         >
           <Download size={15} aria-hidden="true" />
           {activeDownloadsCount > 0 ? (
@@ -251,7 +294,10 @@ export function TitleBar({
           className="sl-titlebar-icon-btn"
           aria-label="Ajustes"
           title="Ajustes"
-          onClick={() => onOpenPanel('settings')}
+          onClick={(e) => {
+            recordPanelOrigin('settings', e.currentTarget);
+            onOpenPanel('settings');
+          }}
         >
           <Settings size={15} aria-hidden="true" />
         </button>

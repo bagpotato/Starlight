@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { ipc } from '../ipc';
+import {
+  useButtonToPanelFlip,
+  useSlidingHighlight,
+} from '../theme/motionHooks';
 import { DEFAULT_PROFILE_ID } from '../types/model';
 import { AI_PANEL_TILE_ID, AI_PROVIDERS, aiPanelWidth, type AiProvider, useAiProvider } from './aiAssistant';
 import './aiPanel.css';
@@ -20,8 +24,17 @@ export interface AiPanelProps {
 export function AiPanel({ open, onClose, onOpenAsCard }: AiPanelProps) {
   const [provider, setProvider] = useAiProvider();
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const headRef = useRef<HTMLElement | null>(null);
+  const switchRef = useRef<HTMLDivElement | null>(null);
   const createdRef = useRef<AiProvider | null>(null);
   const [width, setWidth] = useState(() => aiPanelWidth(typeof window === 'undefined' ? 0 : window.innerWidth));
+
+  // Animate only the header from the AI button origin so .sl-ai-panel-content stays transform-free (MEDIO 14).
+  useButtonToPanelFlip(headRef, 'ai', open);
+  const switchHighlight = useSlidingHighlight(switchRef, '[aria-checked="true"]', [
+    provider,
+    open,
+  ]);
 
   useEffect(() => {
     const onResize = () => setWidth(aiPanelWidth(window.innerWidth));
@@ -82,11 +95,15 @@ export function AiPanel({ open, onClose, onOpenAsCard }: AiPanelProps) {
     const panel = el.closest('.sl-ai-panel');
     panel?.addEventListener('animationend', report);
     panel?.addEventListener('animationcancel', report);
+    panel?.addEventListener('transitionend', report);
+    panel?.addEventListener('transitioncancel', report);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', report);
       panel?.removeEventListener('animationend', report);
       panel?.removeEventListener('animationcancel', report);
+      panel?.removeEventListener('transitionend', report);
+      panel?.removeEventListener('transitioncancel', report);
     };
   }, [open, width]);
 
@@ -94,8 +111,25 @@ export function AiPanel({ open, onClose, onOpenAsCard }: AiPanelProps) {
 
   return (
     <aside className="sl-ai-panel" aria-label="Asistente de IA" style={{ width: `${width}px` }}>
-      <header className="sl-ai-panel-head">
-        <div className="sl-ai-switch" role="radiogroup" aria-label="Asistente">
+      <header ref={headRef} className="sl-ai-panel-head">
+        <div
+          ref={switchRef}
+          className="sl-ai-switch"
+          data-sliding={switchHighlight.visible ? 'true' : undefined}
+          role="radiogroup"
+          aria-label="Asistente"
+        >
+          <span
+            className="sl-ai-switch-pill"
+            aria-hidden="true"
+            data-visible={switchHighlight.visible ? 'true' : undefined}
+            data-ready={switchHighlight.ready ? 'true' : undefined}
+            style={{
+              width: switchHighlight.width,
+              height: switchHighlight.height,
+              transform: `translate3d(${switchHighlight.x}px, ${switchHighlight.y}px, 0)`,
+            }}
+          />
           {(Object.keys(AI_PROVIDERS) as AiProvider[]).map((p) => (
             <button
               key={p}

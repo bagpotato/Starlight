@@ -1,0 +1,318 @@
+/* FloatingNotch: adaptive morphing center pill in TitleBar */
+
+.sl-notch-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 340px;
+  min-width: 168px;
+  border-radius: var(--sl-radius-pill);
+  transition:
+    max-width 300ms var(--sl-spring-liquid, cubic-bezier(0.2, 1.24, 0.32, 1)),
+    border-radius 240ms var(--sl-spring-gentle, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 220ms var(--sl-spring-gentle, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.sl-notch-shell[data-notch-state='edit'] {
+  max-width: 368px;
+  border-radius: 14px;
+}
+
+.sl-notch-shell[data-notch-state='media'] {
+  max-width: 384px;
+}
+
+.sl-notch-shell[data-notch-state='downloads'] {
+  max-width: 360px;
+}
+
+.sl-notch-trigger {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: inherit;
+  border: 1px solid var(--sl-border-strong);
+  background: var(--sl-card);
+  color: var(--sl-ink-soft);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease,
+    border-radius 240ms var(--sl-spring-gentle, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.sl-notch-shell[data-notch-state='edit'] .sl-notch-trigger {
+  border-color: color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 55%, var(--sl-border-strong));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 14%, transparent),
+    0 4px 14px -4px color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 28%, transparent);
+  color: var(--sl-ink);
+}
+
+.sl-notch-shell[data-notch-state='media'] .sl-notch-trigger {
+  border-color: color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 42%, var(--sl-border-strong));
+  box-shadow: 0 2px 12px -4px color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 22%, transparent);
+  color: var(--sl-ink);
+}
+
+.sl-notch-shell[data-notch-state='downloads'] .sl-notch-trigger {
+  border-color: color-mix(in srgb, var(--sl-accent) 46%, var(--sl-border-strong));
+  box-shadow: 0 2px 12px -4px color-mix(in srgb, var(--sl-accent) 24%, transparent);
+  color: var(--sl-ink);
+}
+
+.sl-notch-trigger:hover {
+  border-color: var(--sl-notch-acc, var(--sl-accent));
+  color: var(--sl-ink);
+  box-shadow: 0 3px 12px -3px color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 24%, transparent);
+}
+
+.sl-notch-trigger:focus-visible {
+  outline: 2px solid var(--sl-notch-acc, var(--sl-accent));
+  outline-offset: 2px;
+  border-color: var(--sl-notch-acc, var(--sl-accent));
+  color: var(--sl-ink);
+}
+
+.sl-notch-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--sl-notch-acc, var(--sl-accent));
+}
+
+.sl-notch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sl-notch-acc, var(--sl-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 18%, transparent);
+  flex-shrink: 0;
+  transition: background-color 180ms ease;
+}
+
+.sl-notch-ico-search {
+  color: var(--sl-ink-soft);
+  transition: transform 220ms var(--sl-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1));
+}
+
+.sl-notch-trigger:hover .sl-notch-ico-search {
+  transform: scale(1.1);
+}
+
+.sl-notch-ico-dl {
+  animation: sl-notch-dl-bob 1.3s ease-in-out infinite;
+}
+
+@keyframes sl-notch-dl-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.5px);
+  }
+}
+
+.sl-notch-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 12px;
+  height: 12px;
+}
+
+.sl-notch-eq span {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--sl-notch-acc, var(--sl-accent));
+  transform-origin: bottom;
+  animation: sl-notch-eq 880ms ease-in-out infinite;
+}
+
+.sl-notch-eq span:nth-child(2) {
+  animation-delay: -260ms;
+}
+
+.sl-notch-eq span:nth-child(3) {
+  animation-delay: -520ms;
+}
+
+@keyframes sl-notch-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+  75% {
+    transform: scaleY(0.54);
+  }
+}
+
+.sl-notch-label {
+  font-size: var(--sl-text-xs);
+  font-weight: 500;
+}
+
+.sl-notch-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--sl-border);
+  background: var(--sl-canvas-subtle);
+  color: var(--sl-ink-soft);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.sl-notch-trigger:hover .sl-notch-kbd {
+  border-color: color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 30%, var(--sl-border));
+  color: var(--sl-ink);
+}
+
+.sl-notch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--sl-notch-acc, var(--sl-accent)) 14%, transparent);
+  color: var(--sl-notch-acc, var(--sl-accent));
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 180ms ease,
+    transform 240ms var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1)),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+@starting-style {
+  .sl-notch-pill {
+    opacity: 0;
+    transform: scale(0.84) translateY(2px);
+  }
+}
+
+.sl-notch-dl-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sl-notch-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sl-notch-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
+
+/* Reduced motion: keep color/border/shadow transitions, disable spatial motion and loops */
+@media (prefers-reduced-motion: reduce) {
+  .sl-notch-shell {
+    transition:
+      border-radius 0ms,
+      box-shadow 150ms ease;
+  }
+
+  .sl-notch-trigger {
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .sl-notch-trigger:hover .sl-notch-ico-search {
+    transform: none;
+  }
+
+  .sl-notch-ico-dl,
+  .sl-notch-eq span,
+  .sl-notch-dl-pulse {
+    animation: none;
+  }
+
+  .sl-notch-eq span {
+    transform: scaleY(0.65);
+  }
+
+  .sl-notch-pill {
+    transform: none;
+    transition: opacity 120ms ease, background-color 150ms ease, color 150ms ease;
+  }
+
+  @starting-style {
+    .sl-notch-pill {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-notch-shell {
+  transition:
+    border-radius 0ms,
+    box-shadow 150ms ease;
+}
+
+:root[data-reduce-motion='true'] .sl-notch-trigger {
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+:root[data-reduce-motion='true'] .sl-notch-trigger:hover .sl-notch-ico-search {
+  transform: none;
+}
+
+:root[data-reduce-motion='true'] .sl-notch-ico-dl,
+:root[data-reduce-motion='true'] .sl-notch-eq span,
+:root[data-reduce-motion='true'] .sl-notch-dl-pulse {
+  animation: none;
+}
+
+:root[data-reduce-motion='true'] .sl-notch-eq span {
+  transform: scaleY(0.65);
+}
+
+:root[data-reduce-motion='true'] .sl-notch-pill {
+  transform: none;
+  transition: opacity 120ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+@starting-style {
+  :root[data-reduce-motion='true'] .sl-notch-pill {
+    opacity: 0;
+    transform: none;
+  }
+}

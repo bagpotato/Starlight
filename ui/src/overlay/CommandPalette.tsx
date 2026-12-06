@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import {
   Bookmark,
   Compass,
@@ -21,6 +29,20 @@ import {
 import { ipc } from '../ipc';
 import { targetWebCard, useStarlightStore } from '../store/useStarlightStore';
 import { resolveOmniboxInput, searchEngineLabel } from '../security/url';
+import {
+  consumePanelOrigin,
+  useButtonToPanelFlip,
+  useSlidingHighlight,
+} from '../theme/motionHooks';
+
+type PaletteCategory = 'all' | 'cards' | 'bookmarks' | 'commands';
+
+const PALETTE_CATEGORIES: ReadonlyArray<{ id: PaletteCategory; label: string }> = [
+  { id: 'all', label: 'Todo' },
+  { id: 'cards', label: 'Tarjetas' },
+  { id: 'bookmarks', label: 'Marcadores' },
+  { id: 'commands', label: 'Comandos' },
+];
 
 interface PaletteEntry {
   id: string;
@@ -35,9 +57,18 @@ interface PaletteEntry {
 
 export function CommandPalette() {
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<PaletteCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pressedKey, setPressedKey] = useState<'nav' | 'enter' | 'shift-enter' | 'esc' | null>(null);
+  const [originRect] = useState(() => consumePanelOrigin('palette'));
+
+  const cardRef = useRef<HTMLElement | null>(null);
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const keyPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useButtonToPanelFlip(cardRef, originRect);
 
   const spaces = useStarlightStore((s) => s.spaces);
   const activeSpaceId = useStarlightStore((s) => s.activeSpaceId);
@@ -58,7 +89,23 @@ export function CommandPalette() {
 
   useEffect(() => {
     inputRef.current?.focus();
+    return () => {
+      if (keyPulseTimerRef.current) {
+        clearTimeout(keyPulseTimerRef.current);
+      }
+    };
   }, []);
+
+  const pulseKey = (key: 'nav' | 'enter' | 'shift-enter' | 'esc') => {
+    if (keyPulseTimerRef.current) {
+      clearTimeout(keyPulseTimerRef.current);
+    }
+    setPressedKey(key);
+    keyPulseTimerRef.current = setTimeout(() => {
+      setPressedKey(null);
+      keyPulseTimerRef.current = null;
+    }, 180);
+  };
 
   const sortedSpaces = useMemo(
     () => [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
@@ -71,7 +118,7 @@ export function CommandPalette() {
     const result: PaletteEntry[] = [];
 
     // 1. Direct URL navigation or web search
-    if (q.length > 0) {
+    if (category === 'all' && q.length > 0) {
       const resolved = resolveOmniboxInput(q, settings.searchEngine);
       const url = resolved?.url ?? '';
       const isUrl = resolved?.kind === 'url';
@@ -91,134 +138,140 @@ export function CommandPalette() {
     }
 
     // 2. Open cards across all spaces (respecting Space.order)
-    const seenCardIds = new Set<string>();
-    const openCardEntries: PaletteEntry[] = [];
-    for (const space of sortedSpaces) {
-      const idsInSpace = new Set<string>();
-      for (const layoutList of Object.values(space.layouts)) {
-        if (!layoutList) continue;
-        for (const item of layoutList) {
-          idsInSpace.add(item.i);
+    if (category === 'all' || category === 'cards') {
+      const seenCardIds = new Set<string>();
+      const openCardEntries: PaletteEntry[] = [];
+      for (const space of sortedSpaces) {
+        const idsInSpace = new Set<string>();
+        for (const layoutList of Object.values(space.layouts)) {
+          if (!layoutList) continue;
+          for (const item of layoutList) {
+            idsInSpace.add(item.i);
+          }
+        }
+
+        for (const cardId of idsInSpace) {
+          if (seenCardIds.has(cardId)) continue;
+          const card = cards[cardId];
+          if (!card) continue;
+          seenCardIds.add(cardId);
+
+          const runtime = card.kind === 'web' ? webTiles[card.id] : undefined;
+          const title =
+            (card.kind === 'web' ? runtime?.title || card.title || card.url : card.title) ||
+            'Tarjeta';
+          const subtitle =
+            card.kind === 'web'
+              ? runtime?.url || card.url
+              : card.kind === 'group'
+                ? `Grupo · ${card.childLayout.length} tarjetas`
+                : 'Widget';
+
+          if (
+            ql &&
+            !title.toLowerCase().includes(ql) &&
+            !subtitle.toLowerCase().includes(ql) &&
+            !space.name.toLowerCase().includes(ql)
+          ) {
+            continue;
+          }
+
+          openCardEntries.push({
+            id: `card-${card.id}`,
+            section: 'Tarjetas abiertas',
+            title,
+            subtitle,
+            badge: space.name,
+            icon: <Layers size={15} aria-hidden="true" />,
+            run: (focusMode) => {
+              if (space.id !== activeSpaceId) {
+                setActiveSpace(space.id);
+              }
+              setKeyboardFocusCard(card.id);
+              if (focusMode) {
+                setFocusedCard(card.id);
+              } else if (card.kind === 'web') {
+                void ipc.call('tile.focus', { id: card.id }).catch(() => {});
+              }
+              setActiveOverlay(null);
+            },
+          });
         }
       }
+      result.push(...(category === 'cards' ? openCardEntries : openCardEntries.slice(0, ql ? 8 : 5)));
+    }
 
-      for (const cardId of idsInSpace) {
-        if (seenCardIds.has(cardId)) continue;
-        const card = cards[cardId];
-        if (!card) continue;
-        seenCardIds.add(cardId);
+    // 3. Bookmarks & History matches
+    if (category === 'all' || category === 'bookmarks') {
+      const bookmarkMatches = bookmarks
+        .filter(
+          (bm) =>
+            !ql ||
+            bm.title.toLowerCase().includes(ql) ||
+            bm.url.toLowerCase().includes(ql) ||
+            (bm.folder ?? '').toLowerCase().includes(ql),
+        )
+        .slice(0, category === 'bookmarks' ? 12 : ql ? 5 : 3);
 
-        const runtime = card.kind === 'web' ? webTiles[card.id] : undefined;
-        const title =
-          (card.kind === 'web' ? runtime?.title || card.title || card.url : card.title) ||
-          'Tarjeta';
-        const subtitle =
-          card.kind === 'web'
-            ? runtime?.url || card.url
-            : card.kind === 'group'
-              ? `Grupo · ${card.childLayout.length} tarjetas`
-              : 'Widget';
-
-        if (
-          ql &&
-          !title.toLowerCase().includes(ql) &&
-          !subtitle.toLowerCase().includes(ql) &&
-          !space.name.toLowerCase().includes(ql)
-        ) {
-          continue;
-        }
-
-        openCardEntries.push({
-          id: `card-${card.id}`,
-          section: 'Tarjetas abiertas',
-          title,
-          subtitle,
-          badge: space.name,
-          icon: <Layers size={15} aria-hidden="true" />,
+      for (const bm of bookmarkMatches) {
+        result.push({
+          id: `bm-${bm.id}`,
+          section: 'Marcadores e historial',
+          title: bm.title,
+          subtitle: bm.url,
+          badge: bm.folder ?? 'Marcador',
+          icon: <Bookmark size={15} aria-hidden="true" />,
           run: (focusMode) => {
-            if (space.id !== activeSpaceId) {
-              setActiveSpace(space.id);
-            }
-            setKeyboardFocusCard(card.id);
-            if (focusMode) {
-              setFocusedCard(card.id);
-            } else if (card.kind === 'web') {
-              void ipc.call('tile.focus', { id: card.id }).catch(() => {});
-            }
+            addWebCard(bm.url, { title: bm.title, focus: focusMode });
             setActiveOverlay(null);
           },
         });
       }
-    }
-    result.push(...openCardEntries.slice(0, ql ? 8 : 5));
 
-    // 3. Bookmarks & History matches
-    const bookmarkMatches = bookmarks
-      .filter(
-        (bm) =>
-          !ql ||
-          bm.title.toLowerCase().includes(ql) ||
-          bm.url.toLowerCase().includes(ql) ||
-          (bm.folder ?? '').toLowerCase().includes(ql),
-      )
-      .slice(0, ql ? 5 : 3);
+      const seenBookmarkUrls = new Set(bookmarkMatches.map((b) => b.url));
+      const historyMatches = history
+        .filter(
+          (h) =>
+            !seenBookmarkUrls.has(h.url) &&
+            (!ql || h.title.toLowerCase().includes(ql) || h.url.toLowerCase().includes(ql)),
+        )
+        .slice(0, category === 'bookmarks' ? 10 : ql ? 5 : 3);
 
-    for (const bm of bookmarkMatches) {
-      result.push({
-        id: `bm-${bm.id}`,
-        section: 'Marcadores e historial',
-        title: bm.title,
-        subtitle: bm.url,
-        badge: bm.folder ?? 'Marcador',
-        icon: <Bookmark size={15} aria-hidden="true" />,
-        run: (focusMode) => {
-          addWebCard(bm.url, { title: bm.title, focus: focusMode });
-          setActiveOverlay(null);
-        },
-      });
-    }
-
-    const seenBookmarkUrls = new Set(bookmarkMatches.map((b) => b.url));
-    const historyMatches = history
-      .filter(
-        (h) =>
-          !seenBookmarkUrls.has(h.url) &&
-          (!ql || h.title.toLowerCase().includes(ql) || h.url.toLowerCase().includes(ql)),
-      )
-      .slice(0, ql ? 5 : 3);
-
-    for (const h of historyMatches) {
-      result.push({
-        id: `hist-${h.id}`,
-        section: 'Marcadores e historial',
-        title: h.title,
-        subtitle: h.url,
-        badge: 'Historial',
-        icon: <History size={15} aria-hidden="true" />,
-        run: (focusMode) => {
-          addWebCard(h.url, { title: h.title, focus: focusMode });
-          setActiveOverlay(null);
-        },
-      });
+      for (const h of historyMatches) {
+        result.push({
+          id: `hist-${h.id}`,
+          section: 'Marcadores e historial',
+          title: h.title,
+          subtitle: h.url,
+          badge: 'Historial',
+          icon: <History size={15} aria-hidden="true" />,
+          run: (focusMode) => {
+            addWebCard(h.url, { title: h.title, focus: focusMode });
+            setActiveOverlay(null);
+          },
+        });
+      }
     }
 
     // 4. Spaces (respecting Space.order)
-    const matchingSpaces = sortedSpaces.filter(
-      (sp) => !ql || sp.name.toLowerCase().includes(ql) || 'espacio'.includes(ql),
-    );
-    if (ql && matchingSpaces.length > 0) {
-      for (const sp of matchingSpaces) {
-        result.push({
-          id: `space-${sp.id}`,
-          section: 'Espacios',
-          title: sp.name,
-          subtitle: sp.id === activeSpaceId ? 'Espacio actual' : 'Cambiar a este espacio',
-          icon: <Compass size={15} aria-hidden="true" />,
-          run: () => {
-            setActiveSpace(sp.id);
-            setActiveOverlay(null);
-          },
-        });
+    if (category === 'all') {
+      const matchingSpaces = sortedSpaces.filter(
+        (sp) => !ql || sp.name.toLowerCase().includes(ql) || 'espacio'.includes(ql),
+      );
+      if (ql && matchingSpaces.length > 0) {
+        for (const sp of matchingSpaces) {
+          result.push({
+            id: `space-${sp.id}`,
+            section: 'Espacios',
+            title: sp.name,
+            subtitle: sp.id === activeSpaceId ? 'Espacio actual' : 'Cambiar a este espacio',
+            icon: <Compass size={15} aria-hidden="true" />,
+            run: () => {
+              setActiveSpace(sp.id);
+              setActiveOverlay(null);
+            },
+          });
+        }
       }
     }
 
@@ -381,18 +434,21 @@ export function CommandPalette() {
       },
     ];
 
-    const filteredCommands = ql
-      ? commands.filter(
-          (c) =>
-            c.title.toLowerCase().includes(ql) ||
-            (c.subtitle ?? '').toLowerCase().includes(ql),
-        )
-      : commands;
+    if (category === 'all' || category === 'commands') {
+      const filteredCommands = ql
+        ? commands.filter(
+            (c) =>
+              c.title.toLowerCase().includes(ql) ||
+              (c.subtitle ?? '').toLowerCase().includes(ql),
+          )
+        : commands;
 
-    result.push(...filteredCommands);
+      result.push(...filteredCommands);
+    }
     return result;
   }, [
     query,
+    category,
     settings.searchEngine,
     settings.theme,
     settings.shortcuts.editMode,
@@ -414,7 +470,18 @@ export function CommandPalette() {
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [query, category]);
+
+  const filterHighlight = useSlidingHighlight(
+    filterBarRef,
+    '[data-palette-filter-active="true"]',
+    [category],
+  );
+  const rowHighlight = useSlidingHighlight(
+    listRef,
+    '.sl-palette-item--active',
+    [activeIndex, entries.length, category, query],
+  );
 
   useEffect(() => {
     if (activeIndex >= entries.length && entries.length > 0) {
@@ -447,11 +514,13 @@ export function CommandPalette() {
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
+      pulseKey('esc');
       setActiveOverlay(null);
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      pulseKey('nav');
       if (entries.length > 0) {
         setActiveIndex((prev) => (prev + 1) % entries.length);
       }
@@ -459,6 +528,7 @@ export function CommandPalette() {
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
+      pulseKey('nav');
       if (entries.length > 0) {
         setActiveIndex((prev) => (prev - 1 + entries.length) % entries.length);
       }
@@ -466,6 +536,7 @@ export function CommandPalette() {
     }
     if (e.key === 'Enter') {
       e.preventDefault();
+      pulseKey(e.shiftKey ? 'shift-enter' : 'enter');
       const selected = entries[activeIndex];
       if (selected) {
         selected.run(e.shiftKey);
@@ -488,6 +559,7 @@ export function CommandPalette() {
       }}
     >
       <section
+        ref={cardRef}
         className="sl-palette-card"
         data-hit-region="true"
         role="dialog"
@@ -512,12 +584,71 @@ export function CommandPalette() {
             autoComplete="off"
             spellCheck={false}
           />
-          <span className="sl-kbd">Esc</span>
+          <span className={`sl-kbd${pressedKey === 'esc' ? ' sl-kbd--pressed' : ''}`}>Esc</span>
         </div>
 
-        <div ref={listRef} id="sl-palette-listbox" className="sl-palette-list" role="listbox">
+        <div
+          ref={filterBarRef}
+          className="sl-palette-filters"
+          role="group"
+          aria-label="Filtrar categoría"
+          data-pill-visible={filterHighlight.visible ? 'true' : undefined}
+        >
+          <span
+            className="sl-palette-filter-pill-bg"
+            aria-hidden="true"
+            data-ready={filterHighlight.ready ? 'true' : undefined}
+            style={{
+              width: filterHighlight.width,
+              height: filterHighlight.height,
+              transform: `translate3d(${filterHighlight.x}px, ${filterHighlight.y}px, 0)`,
+              opacity: filterHighlight.visible ? 1 : 0,
+            }}
+          />
+          {PALETTE_CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`sl-palette-filter-btn${active ? ' sl-palette-filter-btn--active' : ''}`}
+                aria-pressed={active}
+                data-palette-filter-active={active ? 'true' : undefined}
+                onClick={() => {
+                  setCategory(cat.id);
+                  inputRef.current?.focus();
+                }}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          ref={listRef}
+          id="sl-palette-listbox"
+          className="sl-palette-list"
+          role="listbox"
+          data-pill-visible={rowHighlight.visible ? 'true' : undefined}
+        >
+          <span
+            className="sl-palette-active-pill"
+            aria-hidden="true"
+            data-ready={rowHighlight.ready ? 'true' : undefined}
+            style={{
+              width: rowHighlight.width,
+              height: rowHighlight.height,
+              transform: `translate3d(${rowHighlight.x}px, ${rowHighlight.y}px, 0)`,
+              opacity: rowHighlight.visible ? 1 : 0,
+            }}
+          />
           {sections.length === 0 ? (
-            <div className="sl-side-empty">No se encontraron resultados para «{query.trim()}».</div>
+            <div className="sl-side-empty">
+              {query.trim()
+                ? `No se encontraron resultados para «${query.trim()}».`
+                : 'No hay resultados en esta categoría.'}
+            </div>
           ) : (
             sections.map((section) => (
               <div key={section.name} className="sl-palette-section">
@@ -533,6 +664,7 @@ export function CommandPalette() {
                       aria-selected={isActive}
                       data-palette-active={isActive ? 'true' : undefined}
                       className={`sl-palette-item${isActive ? ' sl-palette-item--active' : ''}`}
+                      style={{ '--sl-stagger-i': Math.min(flatIndex, 12) } as CSSProperties}
                       onMouseEnter={() => setActiveIndex(flatIndex)}
                       onClick={(e) => entry.run(e.shiftKey)}
                     >
@@ -558,13 +690,13 @@ export function CommandPalette() {
         <footer className="sl-palette-footer">
           <div className="sl-palette-hints">
             <span className="sl-palette-hint">
-              <span className="sl-kbd">↑↓</span> Navegar
+              <span className={`sl-kbd${pressedKey === 'nav' ? ' sl-kbd--pressed' : ''}`}>↑↓</span> Navegar
             </span>
             <span className="sl-palette-hint">
-              <span className="sl-kbd">Intro</span> Abrir
+              <span className={`sl-kbd${pressedKey === 'enter' ? ' sl-kbd--pressed' : ''}`}>Intro</span> Abrir
             </span>
             <span className="sl-palette-hint">
-              <span className="sl-kbd">Shift+Intro</span> Abrir en foco
+              <span className={`sl-kbd${pressedKey === 'shift-enter' ? ' sl-kbd--pressed' : ''}`}>Shift+Intro</span> Abrir en foco
             </span>
           </div>
           <span>Motor: {searchEngineLabel(settings.searchEngine)}</span>

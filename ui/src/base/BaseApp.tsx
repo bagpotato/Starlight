@@ -9,6 +9,7 @@ import { OverlayRoot } from '../overlay/OverlayRoot';
 import { moveTargetSpaces } from '../store/spacePrivacy';
 import { comboFromKeyboardEvent, runShortcut, useStarlightStore } from '../store/useStarlightStore';
 import { getSpaceWallpaperStyle } from '../theme/applyTheme';
+import { recordPanelOrigin } from '../theme/motionHooks';
 import type { Rect, TileGeometry } from '../types/contracts';
 import type { Card } from '../types/model';
 import { WidgetHost } from '../widgets/WidgetHost';
@@ -55,6 +56,8 @@ export function BaseApp() {
   const focusedCardId = useStarlightStore((s) => s.focusedCardId);
   const keyboardFocusCardId = useStarlightStore((s) => s.keyboardFocusCardId);
   const leftRailOpen = useStarlightStore((s) => s.leftRailOpen);
+  const activeOverlay = useStarlightStore((s) => s.activeOverlay);
+  const permissionRequest = useStarlightStore((s) => s.permissionRequest);
 
   const hydrate = useStarlightStore((s) => s.hydrate);
   const setActiveSpace = useStarlightStore((s) => s.setActiveSpace);
@@ -78,6 +81,7 @@ export function BaseApp() {
   const updateWebTileRuntime = useStarlightStore((s) => s.updateWebTileRuntime);
   const setEditMode = useStarlightStore((s) => s.setEditMode);
   const toggleEditMode = useStarlightStore((s) => s.toggleEditMode);
+  const updateSettings = useStarlightStore((s) => s.updateSettings);
   const setSelectedCards = useStarlightStore((s) => s.setSelectedCards);
   const toggleSelectCard = useStarlightStore((s) => s.toggleSelectCard);
   const setFocusedCard = useStarlightStore((s) => s.setFocusedCard);
@@ -222,6 +226,35 @@ export function BaseApp() {
     () => downloads.filter((d) => d.state === 'inProgress').length,
     [downloads],
   );
+
+  const activeMediaTile = useMemo(
+    () => Object.values(webTiles).find((t) => t.audioPlaying && Boolean(cards[t.id])),
+    [webTiles, cards],
+  );
+  const mediaActive = Boolean(activeMediaTile);
+  const mediaTitle = activeMediaTile
+    ? getCardLabel(cards[activeMediaTile.id]!, activeMediaTile.title)
+    : undefined;
+
+  const pushbackKind: 'side' | 'palette' | 'sheet' | undefined = useMemo(() => {
+    if (permissionRequest !== null) return 'sheet';
+    switch (activeOverlay) {
+      case 'history':
+      case 'bookmarks':
+      case 'downloads':
+        return 'side';
+      case 'palette':
+        return 'palette';
+      case 'settings':
+      case 'widgets':
+      case 'newSpace':
+      case 'closePrivate':
+      case 'tour':
+        return 'sheet';
+      default:
+        return undefined;
+    }
+  }, [activeOverlay, permissionRequest]);
 
   const hasCardsInSpace = useMemo(() => {
     if (!activeSpace) return false;
@@ -464,155 +497,198 @@ export function BaseApp() {
         ...wallpaperStyle,
       }}
     >
-      <TitleBar
-        activeSpace={activeSpace}
-        editMode={editMode}
-        railOpen={leftRailOpen}
-        activeDownloadsCount={activeDownloadsCount}
-        onToggleRail={() => setLeftRailOpen(!leftRailOpen)}
-        onToggleEditMode={() => toggleEditMode(keyboardFocusCardId)}
-        onOpenPanel={(panel) => setActiveOverlay(panel)}
-        onWindowAction={handleWindowAction}
-        onCaptionRectChange={handleCaptionRect}
-        activeSpacePrivate={activeIsPrivate}
-        onNewPrivateSpace={() => {
-          const id = addSpace(null, null, true);
-          if (id) setActiveSpace(id);
-        }}
-        onClosePrivateSpace={() => setActiveOverlay('closePrivate')}
-        rightSlot={
-          <>
-            <TitleMediaControl
-              webTiles={webTiles}
-              cards={cards}
-              onToggleMute={(id) => toggleMuteCard(id)}
-              onShowCard={(id) => {
-                const sid = spaceIdForCard(spaces, id);
-                if (sid && sid !== activeSpace?.id) setActiveSpace(sid);
-                setKeyboardFocusCard(id);
-              }}
+      <svg className="sl-svg-defs" aria-hidden="true" width="0" height="0">
+        <defs>
+          <filter id="sl-gooey-filter">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="5.5" result="blur" />
+            <feColorMatrix
+              in="blur"
+              mode="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"
+              result="goo"
             />
-            {!activeIsPrivate ? (
-              <button
-                type="button"
-                className="sl-titlebar-icon-btn sl-ai-toggle"
-                data-active={aiOpen ? 'true' : undefined}
-                aria-label="Asistente de IA"
-                aria-pressed={aiOpen}
-                title="Asistente de IA (Claude o Gemini)"
-                onClick={() => setAiOpen((v) => !v)}
-              >
-                <Sparkles size={16} aria-hidden="true" />
-              </button>
-            ) : null}
-          </>
-        }
-        spaceSwitcher={
-          activeSpace ? (
-            <TitleSpaceSwitcher
-              spaces={sortedSpaces}
-              activeSpaceId={activeSpace.id}
-              privateSpaceIds={privateSpaceIds}
-              onSwitchSpace={(id) => setActiveSpace(id)}
-              onCreateSpace={() => setActiveOverlay('newSpace')}
-            />
-          ) : null
-        }
-      />
-
-      {activeSpace ? (
-        <SpaceBar
-          spaces={moveTargets}
-          activeSpaceId={activeSpace.id}
-          editMode={editMode}
-          selectedCardIds={selectedCardIds}
-          onExitEditMode={() => setEditMode(false)}
-          onGroupSelected={() => {
-            groupSelectedCards();
-          }}
-          onMoveSelectedToSpace={(targetId) => moveSelectedToSpace(targetId)}
-          onCloseSelected={() => closeSelectedCards()}
-        />
-      ) : null}
+            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          </filter>
+        </defs>
+      </svg>
 
       <div
-        className="sl-app-body"
-        style={{
-          position: 'relative',
-          display: 'flex',
-          flex: 1,
-          minHeight: 0,
-          overflow: 'hidden',
-        }}
-        onDragOver={handleCanvasDragOver}
-        onDrop={handleCanvasDrop}
+        className="sl-app-stage"
+        data-pushback={pushbackKind ? 'true' : undefined}
+        data-pushback-kind={pushbackKind}
       >
-        <LeftRail
-          open={leftRailOpen}
-          layout={railLayout}
-          cards={cards}
-          pinnedCardIds={activeSpace?.pinnedCardIds}
-          focusedCardId={keyboardFocusCardId ?? focusedCardId}
-          runtimeStates={webTiles}
-          onFocusCard={(cardId) => setKeyboardFocusCard(cardId)}
-          onTogglePin={(cardId) => togglePinCard(cardId)}
+        <TitleBar
+          activeSpace={activeSpace}
+          editMode={editMode}
+          railOpen={leftRailOpen}
+          activeDownloadsCount={activeDownloadsCount}
+          selectedCount={selectedCardIds.length}
+          mediaActive={mediaActive}
+          mediaTitle={mediaTitle}
+          onAddWebCard={() => setActiveOverlay('palette')}
+          onCreateSpace={() => setActiveOverlay('newSpace')}
+          onToggleRail={() => setLeftRailOpen(!leftRailOpen)}
+          onToggleEditMode={() => toggleEditMode(keyboardFocusCardId)}
+          onOpenPanel={(panel) => setActiveOverlay(panel)}
+          onWindowAction={handleWindowAction}
+          onCaptionRectChange={handleCaptionRect}
+          activeSpacePrivate={activeIsPrivate}
+          onNewPrivateSpace={() => {
+            const id = addSpace(null, null, true);
+            if (id) setActiveSpace(id);
+          }}
+          onClosePrivateSpace={() => setActiveOverlay('closePrivate')}
+          rightSlot={
+            <>
+              <TitleMediaControl
+                webTiles={webTiles}
+                cards={cards}
+                onToggleMute={(id) => toggleMuteCard(id)}
+                onShowCard={(id) => {
+                  const sid = spaceIdForCard(spaces, id);
+                  if (sid && sid !== activeSpace?.id) setActiveSpace(sid);
+                  setKeyboardFocusCard(id);
+                }}
+              />
+              {!activeIsPrivate ? (
+                <button
+                  type="button"
+                  className="sl-titlebar-icon-btn sl-ai-toggle"
+                  data-active={aiOpen ? 'true' : undefined}
+                  aria-label="Asistente de IA"
+                  aria-pressed={aiOpen}
+                  title="Asistente de IA (Claude o Gemini)"
+                  onClick={(e) => {
+                    recordPanelOrigin('ai', e.currentTarget);
+                    setAiOpen((v) => !v);
+                  }}
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+            </>
+          }
+          spaceSwitcher={
+            activeSpace ? (
+              <TitleSpaceSwitcher
+                spaces={sortedSpaces}
+                activeSpaceId={activeSpace.id}
+                privateSpaceIds={privateSpaceIds}
+                onSwitchSpace={(id) => setActiveSpace(id)}
+                onCreateSpace={() => setActiveOverlay('newSpace')}
+              />
+            ) : null
+          }
         />
 
-        <main
-          aria-label={activeSpace ? `Espacio ${activeSpace.name}` : 'Lienzo Starlight'}
+        {activeSpace ? (
+          <SpaceBar
+            spaces={moveTargets}
+            activeSpaceId={activeSpace.id}
+            editMode={editMode}
+            selectedCardIds={selectedCardIds}
+            editGridConfig={{
+              editGridStyle: settings.editGridStyle,
+              editGridDotSize: settings.editGridDotSize,
+              editGridOpacity: settings.editGridOpacity,
+              editGridColor: settings.editGridColor,
+              editGridWave: settings.editGridWave,
+            }}
+            accentColor={activeSpace.accent || settings.accent}
+            onUpdateEditGrid={(patch) => updateSettings(patch)}
+            onExitEditMode={() => setEditMode(false)}
+            onGroupSelected={() => {
+              groupSelectedCards();
+            }}
+            onMoveSelectedToSpace={(targetId) => moveSelectedToSpace(targetId)}
+            onCloseSelected={() => closeSelectedCards()}
+          />
+        ) : null}
+
+        <div
+          className="sl-app-body"
           style={{
             position: 'relative',
-            flex: 1,
-            minWidth: 0,
-            minHeight: 0,
             display: 'flex',
-            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
             overflow: 'hidden',
           }}
+          onDragOver={handleCanvasDragOver}
+          onDrop={handleCanvasDrop}
         >
-          {activeSpace ? (
-            hasCardsInSpace ? (
-              <GridCanvas
-                space={activeSpace}
-                cards={cards}
-                density={settings.density}
-                cardRadius={settings.radius}
-                editMode={editMode}
-                editOriginCardId={editOriginCardId}
-                selectedCardIds={selectedCardIds}
-                focusedCardId={focusedCardId}
-                keyboardFocusCardId={keyboardFocusCardId}
-                onLayoutChange={(bp, layout, pushUndo, undoBase) =>
-                  setSpaceLayout(activeSpace.id, bp, layout, pushUndo, undoBase)
-                }
-                onEnterEditMode={(originId) => setEditMode(true, originId ?? null)}
-                onExitEditMode={() => setEditMode(false)}
-                onSelectCards={(ids) => setSelectedCards(ids)}
-                onToggleSelectCard={(id, multi) => toggleSelectCard(id, multi)}
-                onKeyboardFocusCard={(id) => setKeyboardFocusCard(id)}
-                onFocusCard={(id) => setFocusedCard(id)}
-                onSendFrame={handleSendFrame}
-                renderCard={renderCard}
-              />
-            ) : (
-              <EmptySpaceState
-                onOpenUrl={(q) => addWebCard(q, { typed: true })}
-                onAddWidget={() => setActiveOverlay('widgets')}
-                onUseTemplate={() => applyTemplateToSpace(activeSpace.id)}
-              />
-            )
-          ) : null}
+          <LeftRail
+            open={leftRailOpen}
+            layout={railLayout}
+            cards={cards}
+            pinnedCardIds={activeSpace?.pinnedCardIds}
+            focusedCardId={keyboardFocusCardId ?? focusedCardId}
+            runtimeStates={webTiles}
+            onFocusCard={(cardId) => setKeyboardFocusCard(cardId)}
+            onTogglePin={(cardId) => togglePinCard(cardId)}
+          />
 
-        </main>
+          <main
+            aria-label={activeSpace ? `Espacio ${activeSpace.name}` : 'Lienzo Starlight'}
+            style={{
+              position: 'relative',
+              flex: 1,
+              minWidth: 0,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {activeSpace ? (
+              hasCardsInSpace ? (
+                <GridCanvas
+                  space={activeSpace}
+                  cards={cards}
+                  density={settings.density}
+                  cardRadius={settings.radius}
+                  editMode={editMode}
+                  editOriginCardId={editOriginCardId}
+                  gridStyle={settings.editGridStyle}
+                  gridDotSize={settings.editGridDotSize}
+                  gridOpacity={settings.editGridOpacity}
+                  gridColor={settings.editGridColor}
+                  gridWave={settings.editGridWave}
+                  selectedCardIds={selectedCardIds}
+                  focusedCardId={focusedCardId}
+                  keyboardFocusCardId={keyboardFocusCardId}
+                  onLayoutChange={(bp, layout, pushUndo, undoBase) =>
+                    setSpaceLayout(activeSpace.id, bp, layout, pushUndo, undoBase)
+                  }
+                  onEnterEditMode={(originId) => setEditMode(true, originId ?? null)}
+                  onExitEditMode={() => setEditMode(false)}
+                  onSelectCards={(ids) => setSelectedCards(ids)}
+                  onToggleSelectCard={(id, multi) => toggleSelectCard(id, multi)}
+                  onKeyboardFocusCard={(id) => setKeyboardFocusCard(id)}
+                  onFocusCard={(id) => setFocusedCard(id)}
+                  onSendFrame={handleSendFrame}
+                  renderCard={renderCard}
+                />
+              ) : (
+                <EmptySpaceState
+                  onOpenUrl={(q) => addWebCard(q, { typed: true })}
+                  onAddWidget={() => setActiveOverlay('widgets')}
+                  onUseTemplate={() => applyTemplateToSpace(activeSpace.id)}
+                />
+              )
+            ) : null}
 
-        <AiPanel
-          open={aiOpen && !activeIsPrivate}
-          onClose={() => setAiOpen(false)}
-          onOpenAsCard={(url) => {
-            setAiOpen(false);
-            addWebCard(url);
-          }}
-        />
+          </main>
+
+          <AiPanel
+            open={aiOpen && !activeIsPrivate}
+            onClose={() => setAiOpen(false)}
+            onOpenAsCard={(url) => {
+              setAiOpen(false);
+              addWebCard(url);
+            }}
+          />
+        </div>
       </div>
 
       {/* In normal browser dev mode (outside WebView2), mount overlay directly so Ctrl+K, Settings, Toasts & Gallery work seamlessly in base.html */}

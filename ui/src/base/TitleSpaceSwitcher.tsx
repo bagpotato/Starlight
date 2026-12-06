@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Plus } from 'lucide-react';
+import { computeLiquidBulgePath, isReducedMotionActive } from '../theme/motionHooks';
 import type { Space, SpaceId } from '../types/model';
 import { resolveSpaceAccent, resolveSpaceIconKey, SpaceDockIcon } from './spaceDockIcons';
 import './spaceDockIcons.css';
@@ -9,6 +19,9 @@ import './titleSpaceSwitcher.css';
 /** Tab width + gap (px): keep in sync with titleSpaceSwitcher.css. */
 export const TSW_TAB = 30;
 export const TSW_GAP = 2;
+const TSW_BULGE_THICKNESS = 8;
+const TSW_BULGE_REST = 4;
+const TSW_BULGE_HOVER = 6.2;
 
 /** Horizontal offset (px) of the sliding bead for a tab index. */
 export function beadOffset(index: number): number {
@@ -42,7 +55,7 @@ export function TitleSpaceSwitcher({
   onSwitchSpace,
   onCreateSpace,
 }: TitleSpaceSwitcherProps) {
-  const sorted = [...spaces].sort((a, b) => a.order - b.order);
+  const sorted = useMemo(() => [...spaces].sort((a, b) => a.order - b.order), [spaces]);
   const activeIndex = Math.max(
     0,
     sorted.findIndex((s) => s.id === activeSpaceId),
@@ -80,7 +93,143 @@ export function TitleSpaceSwitcher({
   if (swapRef.current.id !== activeSpaceId) swapRef.current = { id: activeSpaceId, n: swapRef.current.n + 1 };
   const swapN = swapRef.current.n;
 
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const bulgePathRef = useRef<SVGPathElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const trackWidth = Math.max(34, sorted.length * TSW_TAB + Math.max(0, sorted.length - 1) * TSW_GAP + 4);
+  const activeCenter = beadOffset(activeIndex) + 2 + TSW_TAB / 2;
+
+  const springRef = useRef({
+    center: activeCenter,
+    v: 0,
+    targetCenter: activeCenter,
+    bulge: TSW_BULGE_REST,
+    bulgeV: 0,
+    targetBulge: TSW_BULGE_REST,
+    rafId: 0,
+    lastTime: 0,
+  });
+
+  const paintBulge = useCallback(
+    (center: number, bulge: number, velocity: number) => {
+      const el = bulgePathRef.current;
+      if (!el) return;
+      const w = trackRef.current?.clientWidth || trackWidth;
+      const d = computeLiquidBulgePath({
+        length: w,
+        thickness: TSW_BULGE_THICKNESS,
+        center,
+        bulge,
+        shoulder: 14,
+        velocity,
+        orientation: 'horizontal-bottom',
+      });
+      el.setAttribute('d', d);
+    },
+    [trackWidth],
+  );
+
+  const scheduleBulgeLoop = useCallback(() => {
+    const s = springRef.current;
+    if (isReducedMotionActive() || typeof requestAnimationFrame !== 'function') {
+      s.center = s.targetCenter;
+      s.v = 0;
+      s.bulge = s.targetBulge;
+      s.bulgeV = 0;
+      paintBulge(s.center, s.bulge, 0);
+      return;
+    }
+    if (s.rafId) return;
+    s.lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.004, (now - s.lastTime) / 1000));
+      s.lastTime = now;
+
+      const stiffness = 280;
+      const damping = 24;
+      const aC = -stiffness * (s.center - s.targetCenter) - damping * s.v;
+      s.v += aC * dt;
+      s.center += s.v * dt;
+
+      const aB = -stiffness * (s.bulge - s.targetBulge) - damping * s.bulgeV;
+      s.bulgeV += aB * dt;
+      s.bulge += s.bulgeV * dt;
+
+      paintBulge(s.center, s.bulge, s.v);
+
+      const settled =
+        Math.abs(s.center - s.targetCenter) < 0.08 &&
+        Math.abs(s.v) < 0.6 &&
+        Math.abs(s.bulge - s.targetBulge) < 0.05 &&
+        Math.abs(s.bulgeV) < 0.3;
+
+      if (settled) {
+        s.center = s.targetCenter;
+        s.v = 0;
+        s.bulge = s.targetBulge;
+        s.bulgeV = 0;
+        s.rafId = 0;
+        paintBulge(s.center, s.bulge, 0);
+        return;
+      }
+      s.rafId = requestAnimationFrame(tick);
+    };
+
+    s.rafId = requestAnimationFrame(tick);
+  }, [paintBulge]);
+
+  useEffect(() => {
+    const s = springRef.current;
+    s.targetCenter = activeCenter;
+    scheduleBulgeLoop();
+  }, [activeCenter, scheduleBulgeLoop]);
+
+  useEffect(() => {
+    const s = springRef.current;
+    return () => {
+      if (s.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(s.rafId);
+        s.rafId = 0;
+      }
+    };
+  }, []);
+
+  const handleTrackPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isReducedMotionActive()) return;
+    const track = trackRef.current;
+    if (!track) return;
+    const box = track.getBoundingClientRect();
+    if (box.width <= 0) return;
+    const localX = event.clientX - box.left + track.scrollLeft;
+    const s = springRef.current;
+    s.targetCenter = activeCenter * 0.72 + localX * 0.28;
+    s.targetBulge = TSW_BULGE_HOVER;
+    scheduleBulgeLoop();
+  };
+
+  const handleTrackPointerLeave = () => {
+    const s = springRef.current;
+    s.targetCenter = activeCenter;
+    s.targetBulge = TSW_BULGE_REST;
+    scheduleBulgeLoop();
+  };
+
+  const initialBulgeD = useMemo(
+    () =>
+      computeLiquidBulgePath({
+        length: trackWidth,
+        thickness: TSW_BULGE_THICKNESS,
+        center: activeCenter,
+        bulge: TSW_BULGE_REST,
+        shoulder: 14,
+        velocity: 0,
+        orientation: 'horizontal-bottom',
+      }),
+    [trackWidth, activeCenter],
+  );
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const count = sorted.length;
     if (count === 0) return;
@@ -100,7 +249,23 @@ export function TitleSpaceSwitcher({
 
   return (
     <div className="sl-tsw" style={{ '--sl-dock-acc': accent } as CSSProperties}>
-      <div className="sl-tsw-track" role="tablist" aria-label="Espacios" onKeyDown={handleKeyDown}>
+      <div
+        ref={trackRef}
+        className="sl-tsw-track"
+        role="tablist"
+        aria-label="Espacios"
+        onKeyDown={handleKeyDown}
+        onPointerMove={handleTrackPointerMove}
+        onPointerLeave={handleTrackPointerLeave}
+      >
+        <svg
+          className="sl-tsw-bulge sl-liquid-bulge-svg"
+          aria-hidden="true"
+          viewBox={`0 0 ${trackWidth} ${TSW_BULGE_THICKNESS}`}
+          preserveAspectRatio="none"
+        >
+          <path ref={bulgePathRef} className="sl-tsw-bulge-path" d={initialBulgeD} />
+        </svg>
         <span
           className="sl-tsw-bead"
           data-ready={ready ? 'true' : undefined}

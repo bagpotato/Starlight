@@ -1,0 +1,241 @@
+/* Starlight motion primitives — springs, Push Back stage, Fold Down, Kebab, Notch, Liquid Bulge */
+
+@layer theme {
+  :root {
+    --sl-spring-snappy: cubic-bezier(0.22, 1.18, 0.36, 1);
+    --sl-spring-bouncy: cubic-bezier(0.34, 1.42, 0.64, 1);
+    --sl-spring-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+    --sl-spring-liquid: cubic-bezier(0.2, 1.24, 0.32, 1);
+    --sl-ease-fold: cubic-bezier(0.18, 1.08, 0.32, 1);
+    --sl-ease-pushback: cubic-bezier(0.24, 0.9, 0.32, 1);
+  }
+}
+
+@layer base {
+  /* Hidden shared SVG defs container (gooey filter, etc.) */
+  .sl-svg-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Push Back 3D perspective stage behind open overlays */
+  .sl-app-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform-origin: center top;
+    will-change: transform, opacity;
+    transition:
+      transform 280ms var(--sl-ease-pushback),
+      opacity 220ms var(--sl-ease-pushback),
+      border-radius 280ms var(--sl-ease-pushback);
+  }
+
+  .sl-app-stage[data-pushback='true'][data-pushback-kind='sheet'] {
+    transform: perspective(1400px) translate3d(0, 6px, -44px) scale(0.968);
+    opacity: 0.88;
+    border-radius: 14px;
+  }
+
+  .sl-app-stage[data-pushback='true'][data-pushback-kind='palette'] {
+    transform: perspective(1400px) translate3d(0, 3px, -24px) scale(0.984);
+    opacity: 0.92;
+    border-radius: 10px;
+  }
+
+  .sl-app-stage[data-pushback='true'][data-pushback-kind='side'] {
+    transform: perspective(1400px) translate3d(-8px, 0, -22px) scale(0.984);
+    opacity: 0.92;
+  }
+
+  /* Presence entry/exit helpers using @starting-style + discrete transition */
+  .sl-presence-surface {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity 180ms var(--sl-spring-gentle),
+      transform 240ms var(--sl-spring-snappy),
+      display 180ms allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    .sl-presence-surface {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0) scale(0.96);
+    }
+  }
+
+  .sl-presence-surface[data-phase='enter'] {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+
+  .sl-presence-surface[data-phase='exit'] {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+    pointer-events: none;
+  }
+
+  /* 3D Fold Down primitive */
+  .sl-fold-panel {
+    transform-origin: top center;
+    backface-visibility: hidden;
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0);
+    transition:
+      transform 260ms var(--sl-ease-fold),
+      opacity 190ms var(--sl-spring-gentle),
+      display 200ms allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    .sl-fold-panel {
+      opacity: 0;
+      transform: perspective(900px) rotateX(-38deg) translate3d(0, -6px, 0);
+    }
+  }
+
+  .sl-fold-panel[data-phase='enter'] {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-38deg) translate3d(0, -6px, 0);
+  }
+
+  .sl-fold-panel[data-phase='exit'] {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-28deg) translate3d(0, -4px, 0);
+    pointer-events: none;
+  }
+
+  /* Kinetic 3-dot kebab icon */
+  .sl-kebab-dots {
+    display: inline-block;
+    overflow: visible;
+    transition: transform 240ms var(--sl-spring-bouncy);
+  }
+
+  .sl-kebab-dots circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform 220ms var(--sl-spring-bouncy),
+      opacity 160ms var(--sl-spring-gentle);
+  }
+
+  button:hover .sl-kebab-dots circle:nth-child(1),
+  [role='button']:hover .sl-kebab-dots circle:nth-child(1) {
+    transform: translateX(-1.4px) scale(1.12);
+  }
+
+  button:hover .sl-kebab-dots circle:nth-child(2),
+  [role='button']:hover .sl-kebab-dots circle:nth-child(2) {
+    transform: scale(1.18);
+  }
+
+  button:hover .sl-kebab-dots circle:nth-child(3),
+  [role='button']:hover .sl-kebab-dots circle:nth-child(3) {
+    transform: translateX(1.4px) scale(1.12);
+  }
+
+  [aria-expanded='true'] .sl-kebab-dots {
+    transform: rotate(90deg);
+  }
+
+  [aria-expanded='true'] .sl-kebab-dots circle:nth-child(2) {
+    transform: scale(0.75);
+    opacity: 0.72;
+  }
+
+  /* Floating notch shell & liquid bulge SVG helpers */
+  .sl-notch-shell {
+    transition:
+      width 280ms var(--sl-spring-liquid),
+      max-width 280ms var(--sl-spring-liquid),
+      border-radius 240ms var(--sl-spring-gentle),
+      background-color 180ms var(--sl-spring-gentle),
+      border-color 180ms var(--sl-spring-gentle),
+      box-shadow 220ms var(--sl-spring-gentle);
+  }
+
+  .sl-liquid-bulge-svg {
+    pointer-events: none;
+    display: block;
+    overflow: visible;
+  }
+
+  /* Per-rule reduced motion (keep color/background transitions, disable spatial motion) */
+  @media (prefers-reduced-motion: reduce) {
+    .sl-app-stage,
+    .sl-app-stage[data-pushback='true'][data-pushback-kind='sheet'],
+    .sl-app-stage[data-pushback='true'][data-pushback-kind='palette'],
+    .sl-app-stage[data-pushback='true'][data-pushback-kind='side'] {
+      transform: none !important;
+      transition: opacity 150ms ease !important;
+    }
+
+    .sl-presence-surface,
+    .sl-presence-surface[data-phase='enter'],
+    .sl-presence-surface[data-phase='exit'],
+    .sl-fold-panel,
+    .sl-fold-panel[data-phase='enter'],
+    .sl-fold-panel[data-phase='exit'] {
+      transform: none !important;
+      transition: opacity 120ms ease !important;
+    }
+
+    .sl-kebab-dots,
+    .sl-kebab-dots circle,
+    button:hover .sl-kebab-dots circle,
+    [aria-expanded='true'] .sl-kebab-dots {
+      transform: none !important;
+      transition: opacity 120ms ease !important;
+    }
+
+    .sl-notch-shell {
+      transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease !important;
+    }
+  }
+
+  :root[data-reduce-motion='true'] .sl-app-stage,
+  :root[data-reduce-motion='true'] .sl-app-stage[data-pushback='true'][data-pushback-kind='sheet'],
+  :root[data-reduce-motion='true'] .sl-app-stage[data-pushback='true'][data-pushback-kind='palette'],
+  :root[data-reduce-motion='true'] .sl-app-stage[data-pushback='true'][data-pushback-kind='side'] {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  :root[data-reduce-motion='true'] .sl-presence-surface,
+  :root[data-reduce-motion='true'] .sl-presence-surface[data-phase='enter'],
+  :root[data-reduce-motion='true'] .sl-presence-surface[data-phase='exit'],
+  :root[data-reduce-motion='true'] .sl-fold-panel,
+  :root[data-reduce-motion='true'] .sl-fold-panel[data-phase='enter'],
+  :root[data-reduce-motion='true'] .sl-fold-panel[data-phase='exit'] {
+    transform: none !important;
+    transition: opacity 120ms ease !important;
+  }
+
+  :root[data-reduce-motion='true'] .sl-kebab-dots,
+  :root[data-reduce-motion='true'] .sl-kebab-dots circle,
+  :root[data-reduce-motion='true'] button:hover .sl-kebab-dots circle,
+  :root[data-reduce-motion='true'] [aria-expanded='true'] .sl-kebab-dots {
+    transform: none !important;
+    transition: opacity 120ms ease !important;
+  }
+
+  :root[data-reduce-motion='true'] .sl-notch-shell {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease !important;
+  }
+}

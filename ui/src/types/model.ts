@@ -3,6 +3,7 @@
  * Settings / downloads / permissions / export shapes come from the ts-rs
  * bindings in crates/sl-ipc/bindings (see ./generated.ts).
  */
+import type { EditGridStyle } from '../grid/editGridConfig';
 import type {
   CoreDensity,
   CoreExportBundle,
@@ -120,7 +121,7 @@ export interface WebTileRuntimeState {
 
 export type ThemeMode = CoreTheme;
 export type DensityMode = CoreDensity;
-export type { NewCardPlacement };
+export type { EditGridStyle, NewCardPlacement };
 
 export interface ShortcutMap {
   commandPalette: string;
@@ -142,6 +143,12 @@ export interface UiOnlySettings {
   tourCompleted: boolean;
   /** Zoom remembered per site (`host` → factor), never for private spaces. */
   siteZoom: Record<string, number>;
+  /** Edit mode background grid appearance & wave animation. */
+  editGridStyle: EditGridStyle;
+  editGridDotSize: number;
+  editGridOpacity: number;
+  editGridColor: string;
+  editGridWave: boolean;
 }
 
 /**

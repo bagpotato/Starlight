@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Maximize2,
   Minimize2,
-  MoreHorizontal,
   PauseCircle,
   Printer,
   RefreshCw,
@@ -23,6 +22,7 @@ import type { LayoutItem, SpaceId, WebCard as WebCardModel, WebTileRuntimeState 
 import {
   CardShell,
   DragGripIcon,
+  KebabMenuIcon,
   type CardMoveDirection,
   type CardShellMenuContext,
   type CardSpaceOption,
@@ -498,7 +498,7 @@ export function WebCard({
               setOverflowOpen((prev) => !prev);
             }}
           >
-            <MoreHorizontal size={15} aria-hidden="true" />
+            <KebabMenuIcon />
           </button>
         ) : (
           <button
@@ -513,7 +513,7 @@ export function WebCard({
               menuCtx.toggleMenu();
             }}
           >
-            <MoreHorizontal size={15} aria-hidden="true" />
+            <KebabMenuIcon />
           </button>
         )}
 

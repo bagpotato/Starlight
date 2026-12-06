@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Copy,
   ExternalLink,
@@ -15,6 +15,7 @@ import { ipc } from '../ipc';
 import { safeAccent } from '../security/css';
 import { sanitizeNavigationUrl } from '../security/url';
 import { computeCardOwners, useStarlightStore } from '../store/useStarlightStore';
+import { useSlidingHighlight } from '../theme/motionHooks';
 
 export function ContextMenu() {
   const contextMenu = useStarlightStore((s) => s.contextMenu);
@@ -35,7 +36,13 @@ export function ContextMenu() {
   const pushToast = useStarlightStore((s) => s.pushToast);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  const [pos, setPos] = useState<{ left: number; top: number; origin: string; quadrant: string }>({
+    left: 0,
+    top: 0,
+    origin: 'top left',
+    quadrant: 'top-left',
+  });
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
   const sortedSpaces = useMemo(
     () => [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
@@ -51,6 +58,12 @@ export function ContextMenu() {
     return sortedSpaces.filter((s) => s.id !== ownerSpaceId && s.profileId === ownerProfile);
   }, [contextMenu, spaces, cards, sortedSpaces, activeSpaceId]);
 
+  const hoverHighlight = useSlidingHighlight(
+    menuRef,
+    '[data-context-hover="true"]',
+    [hoveredItem, contextMenu?.id, contextMenu?.linkUrl, otherSpaces.length],
+  );
+
   useLayoutEffect(() => {
     if (!contextMenu) return;
     const el = menuRef.current;
@@ -62,7 +75,16 @@ export function ContextMenu() {
 
     const left = Math.max(margin, Math.min(contextMenu.x, vw - width - margin));
     const top = Math.max(margin, Math.min(contextMenu.y, vh - height - margin));
-    setPos({ left: Math.round(left), top: Math.round(top) });
+    const originX = Math.max(0, Math.min(width, contextMenu.x - left));
+    const originY = Math.max(0, Math.min(height, contextMenu.y - top));
+    const quadrant = `${originY > height / 2 ? 'bottom' : 'top'}-${originX > width / 2 ? 'right' : 'left'}`;
+    setPos({
+      left: Math.round(left),
+      top: Math.round(top),
+      origin: `${Math.round(originX)}px ${Math.round(originY)}px`,
+      quadrant,
+    });
+    setHoveredItem(null);
   }, [contextMenu]);
 
   useEffect(() => {
@@ -118,16 +140,34 @@ export function ContextMenu() {
         ref={menuRef}
         className="sl-context-menu"
         data-hit-region="true"
+        data-quadrant={pos.quadrant}
+        data-pill-visible={hoverHighlight.visible ? 'true' : undefined}
         role="menu"
         aria-label="Menú contextual de tarjeta"
-        style={{ left: pos.left, top: pos.top }}
+        style={{ left: pos.left, top: pos.top, transformOrigin: pos.origin }}
+        onMouseLeave={() => setHoveredItem(null)}
       >
+        <span
+          className="sl-context-hover-pill"
+          aria-hidden="true"
+          data-danger={hoveredItem === 'close' ? 'true' : undefined}
+          data-ready={hoverHighlight.ready ? 'true' : undefined}
+          style={{
+            width: hoverHighlight.width,
+            height: hoverHighlight.height,
+            transform: `translate3d(${hoverHighlight.x}px, ${hoverHighlight.y}px, 0)`,
+            opacity: hoverHighlight.visible ? 1 : 0,
+          }}
+        />
         {linkUrl && (
           <>
             <button
               type="button"
               role="menuitem"
               className="sl-context-item"
+              data-context-hover={hoveredItem === 'open-link' ? 'true' : undefined}
+              style={{ '--sl-stagger-i': 0 } as CSSProperties}
+              onMouseEnter={() => setHoveredItem('open-link')}
               onClick={() => {
                 addWebCard(linkUrl!);
                 close();
@@ -138,7 +178,7 @@ export function ContextMenu() {
             </button>
 
             {otherSpaces.length > 0 && (
-              <div>
+              <div className="sl-context-spaces-group" style={{ '--sl-stagger-i': 1 } as CSSProperties}>
                 <div className="sl-context-spaces-label">Abrir en otro espacio</div>
                 <div className="sl-context-spaces">
                   {otherSpaces.map((space) => (
@@ -147,6 +187,7 @@ export function ContextMenu() {
                       type="button"
                       role="menuitem"
                       className="sl-context-space-chip"
+                      onMouseEnter={() => setHoveredItem(null)}
                       onClick={() => {
                         addWebCard(linkUrl!, { spaceId: space.id });
                         pushToast({ message: `Enlace abierto en ${space.name}` });
@@ -165,6 +206,9 @@ export function ContextMenu() {
               type="button"
               role="menuitem"
               className="sl-context-item"
+              data-context-hover={hoveredItem === 'copy-link' ? 'true' : undefined}
+              style={{ '--sl-stagger-i': otherSpaces.length > 0 ? 2 : 1 } as CSSProperties}
+              onMouseEnter={() => setHoveredItem('copy-link')}
               onClick={handleCopyLink}
             >
               <Copy size={15} aria-hidden="true" />
@@ -179,6 +223,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item"
+          data-context-hover={hoveredItem === 'focus' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 3 : 0 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('focus')}
           onClick={() => {
             setFocusedCard(isFocused ? null : contextMenu.id);
             close();
@@ -192,6 +239,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item"
+          data-context-hover={hoveredItem === 'reload' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 4 : 1 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('reload')}
           onClick={() => {
             navigateCard(contextMenu.id, 'reload');
             close();
@@ -205,6 +255,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item"
+          data-context-hover={hoveredItem === 'mute' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 5 : 2 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('mute')}
           onClick={() => {
             toggleMuteCard(contextMenu.id);
             close();
@@ -222,6 +275,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item"
+          data-context-hover={hoveredItem === 'suspend' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 6 : 3 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('suspend')}
           onClick={() => {
             if (isSuspended) {
               resumeCard(contextMenu.id);
@@ -243,6 +299,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item"
+          data-context-hover={hoveredItem === 'devtools' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 7 : 4 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('devtools')}
           onClick={() => {
             void ipc.call('tile.devtools', { id: contextMenu.id }).catch(() => {});
             close();
@@ -258,6 +317,9 @@ export function ContextMenu() {
           type="button"
           role="menuitem"
           className="sl-context-item sl-context-item--danger"
+          data-context-hover={hoveredItem === 'close' ? 'true' : undefined}
+          style={{ '--sl-stagger-i': linkUrl ? 8 : 5 } as CSSProperties}
+          onMouseEnter={() => setHoveredItem('close')}
           onClick={() => {
             closeCard(contextMenu.id);
             close();

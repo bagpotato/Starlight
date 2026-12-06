@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   Bookmark,
   Download,
@@ -14,6 +14,12 @@ import { ABOUT_BLANK, resolveOmniboxInput, sanitizeNavigationUrl } from '../secu
 import { useStarlightStore } from '../store/useStarlightStore';
 import type { DownloadEntry, HistoryEntry } from '../types/model';
 import { useDialogFocus } from './useDialogFocus';
+import {
+  consumePanelOrigin,
+  useButtonToPanelFlip,
+  usePresence,
+  useSlidingHighlight,
+} from '../theme/motionHooks';
 
 type BrowserPanelTab = 'history' | 'bookmarks' | 'downloads';
 
@@ -66,6 +72,15 @@ function getDownloadStateLabel(state: DownloadEntry['state']): { text: string; t
 export function BrowserPanels() {
   // Focus trap + restore for this modal (MEDIO 19).
   const dialogFocusRef = useDialogFocus<HTMLElement>();
+  const panelRef = useRef<HTMLElement | null>(null);
+  const tabsRef = useRef<HTMLElement | null>(null);
+  const setAsideRef = useCallback(
+    (el: HTMLElement | null) => {
+      panelRef.current = el;
+      dialogFocusRef(el);
+    },
+    [dialogFocusRef],
+  );
   const activeOverlay = useStarlightStore((s) => s.activeOverlay);
   const history = useStarlightStore((s) => s.history);
   const bookmarks = useStarlightStore((s) => s.bookmarks);
@@ -88,6 +103,11 @@ export function BrowserPanels() {
 
   const activeTab: BrowserPanelTab =
     activeOverlay === 'bookmarks' || activeOverlay === 'downloads' ? activeOverlay : 'history';
+
+  const [originRect] = useState(() => consumePanelOrigin(activeTab));
+  useButtonToPanelFlip(panelRef, originRect);
+  const tabHighlight = useSlidingHighlight(tabsRef, '.sl-side-tab--active', [activeTab]);
+  const addFormPresence = usePresence(showAddForm, 160);
 
   const groupedHistory = useMemo(() => {
     const q = historyQuery.trim().toLowerCase();
@@ -179,7 +199,7 @@ export function BrowserPanels() {
     >
       <aside
         className="sl-side-sheet"
-        ref={dialogFocusRef}
+        ref={setAsideRef}
         data-hit-region="true"
         role="dialog"
         aria-modal="true"
@@ -199,7 +219,23 @@ export function BrowserPanels() {
           </button>
         </header>
 
-        <nav className="sl-side-tabs" role="tablist" aria-label="Paneles del navegador">
+        <nav
+          ref={tabsRef}
+          className="sl-side-tabs"
+          role="tablist"
+          aria-label="Paneles del navegador"
+          data-indicator-visible={tabHighlight.visible ? 'true' : undefined}
+        >
+          <span
+            className="sl-side-tab-indicator"
+            aria-hidden="true"
+            data-ready={tabHighlight.ready ? 'true' : undefined}
+            style={{
+              width: tabHighlight.width,
+              transform: `translate3d(${tabHighlight.x}px, 0, 0)`,
+              opacity: tabHighlight.visible ? 1 : 0,
+            }}
+          />
           <button
             type="button"
             role="tab"
@@ -233,7 +269,7 @@ export function BrowserPanels() {
         </nav>
 
         {activeTab === 'history' && (
-          <>
+          <div key="history" className="sl-side-tab-panel">
             <div className="sl-side-toolbar">
               <div className="sl-side-search-wrap">
                 <Search size={15} className="sl-side-search-icon" aria-hidden="true" />
@@ -252,11 +288,15 @@ export function BrowserPanels() {
               {groupedHistory.length === 0 ? (
                 <div className="sl-side-empty">No hay entradas recientes en el historial.</div>
               ) : (
-                groupedHistory.map(([groupLabel, items]) => (
+                groupedHistory.map(([groupLabel, items], groupIdx) => (
                   <div key={groupLabel} className="sl-side-group">
                     <div className="sl-side-group-label">{groupLabel}</div>
-                    {items.map((entry) => (
-                      <div key={entry.id} className="sl-side-row">
+                    {items.map((entry, itemIdx) => (
+                      <div
+                        key={entry.id}
+                        className="sl-side-row sl-side-row--stagger"
+                        style={{ '--sl-stagger-i': Math.min(groupIdx * 4 + itemIdx, 12) } as CSSProperties}
+                      >
                         <button
                           type="button"
                           className="sl-side-row-btn"
@@ -272,11 +312,11 @@ export function BrowserPanels() {
                 ))
               )}
             </div>
-          </>
+          </div>
         )}
 
         {activeTab === 'bookmarks' && (
-          <>
+          <div key="bookmarks" className="sl-side-tab-panel">
             <div className="sl-side-toolbar">
               <div style={{ display: 'flex', gap: 8 }}>
                 <div className="sl-side-search-wrap" style={{ flex: 1 }}>
@@ -293,6 +333,7 @@ export function BrowserPanels() {
                 <button
                   type="button"
                   className="sl-btn sl-btn--primary"
+                  aria-expanded={showAddForm}
                   onClick={() => setShowAddForm((prev) => !prev)}
                 >
                   <Plus size={15} aria-hidden="true" />
@@ -314,8 +355,12 @@ export function BrowserPanels() {
                 ))}
               </div>
 
-              {showAddForm && (
-                <form className="sl-bookmark-form" onSubmit={handleAddBookmark}>
+              {addFormPresence.mounted && (
+                <form
+                  className="sl-bookmark-form sl-fold-panel"
+                  data-phase={addFormPresence.phase}
+                  onSubmit={handleAddBookmark}
+                >
                   <input
                     type="text"
                     className="sl-input"
@@ -357,10 +402,11 @@ export function BrowserPanels() {
               {filteredBookmarks.length === 0 ? (
                 <div className="sl-side-empty">No hay marcadores en esta vista.</div>
               ) : (
-                filteredBookmarks.map((bm) => (
+                filteredBookmarks.map((bm, idx) => (
                   <div
                     key={bm.id}
-                    className="sl-side-row sl-side-row--draggable"
+                    className="sl-side-row sl-side-row--draggable sl-side-row--stagger"
+                    style={{ '--sl-stagger-i': Math.min(idx, 12) } as CSSProperties}
                     draggable
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/uri-list', bm.url);
@@ -391,11 +437,11 @@ export function BrowserPanels() {
                 ))
               )}
             </div>
-          </>
+          </div>
         )}
 
         {activeTab === 'downloads' && (
-          <>
+          <div key="downloads" className="sl-side-tab-panel">
             {!isWebView2() && (
               <div className="sl-side-toolbar">
                 <div
@@ -423,14 +469,18 @@ export function BrowserPanels() {
               {downloads.length === 0 ? (
                 <div className="sl-side-empty">Todavía no has descargado ningún archivo.</div>
               ) : (
-                downloads.map((dl) => {
+                downloads.map((dl, idx) => {
                   const pct =
                     dl.total !== null && dl.total > 0
                       ? Math.min(100, Math.round((dl.received / dl.total) * 100))
                       : 0;
                   const stateMeta = getDownloadStateLabel(dl.state);
                   return (
-                    <div key={dl.id} className="sl-download-card">
+                    <div
+                      key={dl.id}
+                      className="sl-download-card sl-download-card--stagger"
+                      style={{ '--sl-stagger-i': Math.min(idx, 12) } as CSSProperties}
+                    >
                       <div className="sl-download-top">
                         <span className="sl-download-name" title={dl.file}>
                           {dl.file}
@@ -458,7 +508,7 @@ export function BrowserPanels() {
                 })
               )}
             </div>
-          </>
+          </div>
         )}
       </aside>
     </div>

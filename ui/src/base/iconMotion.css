@@ -1,11 +1,12 @@
-/* Icon micro-interactions shared by TitleBar, WebCard and SpaceDock.
-   150–240 ms, cubic-bezier(0.22, 1, 0.36, 1), transform / opacity only.
-   Everything is switched off under reduced motion (see the end of the file). */
+/* Icon micro-interactions & LeftRail motion shared by TitleBar, WebCard, SpaceDock and LeftRail.
+   Spring curves + tactile press squashes, transform / opacity only.
+   Reduced motion is handled per-rule (keeping color/background transitions, disabling spatial motion). */
 
 :root {
-  --sl-im-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --sl-im-fast: 160ms;
-  --sl-im-normal: 220ms;
+  --sl-im-ease: var(--sl-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1));
+  --sl-im-bounce: var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1));
+  --sl-im-fast: 150ms;
+  --sl-im-normal: 230ms;
 }
 
 .sl-im-brand svg,
@@ -13,7 +14,29 @@
 .sl-im-edit svg,
 .sl-im-rail svg,
 .sl-im-reload svg {
-  transition: transform var(--sl-im-normal) var(--sl-im-ease);
+  transition: transform var(--sl-im-normal) var(--sl-im-bounce);
+}
+
+/* Tactile press squash for TitleBar action buttons */
+.sl-titlebar-icon-btn,
+.sl-titlebar-pill-btn {
+  scale: 1;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    scale 180ms var(--sl-im-bounce);
+}
+
+.sl-titlebar-icon-btn:active,
+.sl-titlebar-pill-btn:active {
+  scale: 0.93;
+}
+
+.sl-titlebar-icon-btn:focus-visible,
+.sl-titlebar-pill-btn:focus-visible {
+  outline: 2px solid var(--sl-accent);
+  outline-offset: 2px;
 }
 
 /* ---------- BrandMark: gentle pop when the window opens, glint + scale on hover ---------- */
@@ -25,7 +48,7 @@
 }
 
 .sl-im-brand svg {
-  animation: sl-im-brand-open 240ms var(--sl-im-ease) 80ms both;
+  animation: sl-im-brand-open 280ms var(--sl-im-bounce) 80ms both;
 }
 
 .sl-im-brand::after {
@@ -39,17 +62,17 @@
 }
 
 .sl-im-brand:hover svg {
-  transform: scale(1.12) rotate(8deg);
+  transform: scale(1.14) rotate(8deg);
 }
 
 .sl-im-brand:hover::after {
-  animation: sl-im-glint 240ms var(--sl-im-ease) both;
+  animation: sl-im-glint 260ms var(--sl-im-ease) both;
 }
 
 @keyframes sl-im-brand-open {
   0% {
     opacity: 0;
-    transform: scale(0.6) rotate(-20deg);
+    transform: scale(0.55) rotate(-20deg);
   }
   100% {
     opacity: 1;
@@ -74,22 +97,27 @@
 /* ---------- External "+" of the space dock ---------- */
 
 .sl-im-plus:hover svg {
-  transform: rotate(90deg);
+  transform: rotate(90deg) scale(1.06);
 }
 
 .sl-im-plus:active svg {
-  transform: rotate(90deg) scale(0.86);
+  transform: rotate(90deg) scale(0.84);
   transition-duration: var(--sl-im-fast);
 }
 
 /* ---------- TitleBar: edit mode, side rail, active download ---------- */
 
 .sl-im-edit:hover svg {
-  transform: rotate(-14deg) translateY(-1px);
+  transform: rotate(-14deg) translateY(-1px) scale(1.06);
+}
+
+.sl-im-edit:active svg {
+  transform: rotate(-8deg) scale(0.86);
+  transition-duration: var(--sl-im-fast);
 }
 
 .sl-im-edit[aria-pressed='true'] svg {
-  animation: sl-im-scribble 240ms var(--sl-im-ease) both;
+  animation: sl-im-scribble 260ms var(--sl-im-bounce) both;
 }
 
 @keyframes sl-im-scribble {
@@ -97,7 +125,7 @@
     transform: none;
   }
   40% {
-    transform: rotate(-16deg) translate(-1px, -1px);
+    transform: rotate(-18deg) translate(-1px, -1px) scale(1.12);
   }
   100% {
     transform: none;
@@ -105,7 +133,12 @@
 }
 
 .sl-im-rail:hover svg {
-  transform: translateX(-1.5px);
+  transform: translateX(-2px) scale(1.05);
+}
+
+.sl-im-rail:active svg {
+  transform: scale(0.86);
+  transition-duration: var(--sl-im-fast);
 }
 
 .sl-im-rail[aria-pressed='true'] svg {
@@ -124,7 +157,7 @@
   }
   50% {
     opacity: 0.6;
-    transform: translateY(1.5px) scale(0.94);
+    transform: translateY(1.5px) scale(0.92);
   }
 }
 
@@ -139,7 +172,7 @@
 }
 
 .sl-im-reload:active:not([data-loading='true']) svg {
-  transform: rotate(200deg) scale(0.9);
+  transform: rotate(200deg) scale(0.86);
   transition-duration: var(--sl-im-fast);
 }
 
@@ -189,22 +222,290 @@
   }
 }
 
-/* ---------- Reduced motion: no transitions, no keyframes ---------- */
+/* ---------- LeftRail: smooth open, Fold Down sections, vertical Liquid Bulge ---------- */
 
-@media (prefers-reduced-motion: reduce) {
-  [class*='sl-im-'],
-  [class*='sl-im-'] *,
-  [class*='sl-im-']::before,
-  [class*='sl-im-']::after {
-    animation: none !important;
-    transition: none !important;
+.sl-left-rail-animated {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 240ms var(--sl-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1)),
+    opacity 180ms ease,
+    display 190ms;
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .sl-left-rail-animated {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
   }
 }
 
-:root[data-reduce-motion='true'] [class*='sl-im-'],
-:root[data-reduce-motion='true'] [class*='sl-im-'] *,
-:root[data-reduce-motion='true'] [class*='sl-im-']::before,
-:root[data-reduce-motion='true'] [class*='sl-im-']::after {
-  animation: none !important;
-  transition: none !important;
+.sl-left-rail-animated[data-phase='enter'] {
+  opacity: 0;
+  transform: translate3d(-18px, 0, 0);
+}
+
+.sl-left-rail-animated[data-phase='exit'] {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+  pointer-events: none;
+}
+
+.sl-left-rail-scroll {
+  position: relative;
+}
+
+.sl-left-rail-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sl-ink-soft);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.sl-left-rail-section-toggle:hover {
+  background: var(--sl-canvas-subtle);
+  color: var(--sl-ink);
+}
+
+.sl-left-rail-section-toggle:focus-visible {
+  outline: 2px solid var(--sl-accent);
+  outline-offset: 1px;
+}
+
+.sl-left-rail-section-toggle .sl-left-rail-section-label {
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  color: inherit;
+}
+
+.sl-left-rail-section-count {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.sl-left-rail-chevron {
+  flex-shrink: 0;
+  transition: transform 220ms var(--sl-ease-fold, cubic-bezier(0.18, 1.08, 0.32, 1));
+}
+
+.sl-left-rail-section-toggle[aria-expanded='false'] .sl-left-rail-chevron {
+  transform: rotate(-90deg);
+}
+
+.sl-left-rail-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--sl-ease-fold, cubic-bezier(0.18, 1.08, 0.32, 1));
+}
+
+.sl-left-rail-fold[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.sl-left-rail-fold-inner {
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transform-origin: top center;
+  opacity: 1;
+  visibility: visible;
+  transform: perspective(700px) rotateX(0deg) translate3d(0, 0, 0);
+  transition:
+    transform 240ms var(--sl-ease-fold, cubic-bezier(0.18, 1.08, 0.32, 1)),
+    opacity 180ms ease,
+    visibility 240ms;
+  transition-behavior: allow-discrete;
+}
+
+.sl-left-rail-fold[data-open='false'] .sl-left-rail-fold-inner {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: perspective(700px) rotateX(-16deg) translate3d(0, -4px, 0);
+}
+
+.sl-left-rail-row {
+  position: relative;
+  z-index: 1;
+}
+
+.sl-left-rail-active-pill {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sl-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sl-accent) 26%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sl-left-rail-active-pill[data-ready='true'] {
+  transition:
+    transform 260ms var(--sl-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1)),
+    height 220ms ease;
+}
+
+.sl-left-rail-bulge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sl-left-rail-bulge-path {
+  fill: var(--sl-accent);
+  opacity: 0.78;
+}
+
+/* ---------- Reduced motion (per-rule: keep color/background transitions, disable spatial motion) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-im-brand svg,
+  .sl-im-plus svg,
+  .sl-im-edit svg,
+  .sl-im-rail svg,
+  .sl-im-reload svg,
+  .sl-im-brand:hover svg,
+  .sl-im-plus:hover svg,
+  .sl-im-plus:active svg,
+  .sl-im-edit:hover svg,
+  .sl-im-edit:active svg,
+  .sl-im-rail:hover svg,
+  .sl-im-rail:active svg,
+  .sl-im-reload:hover:not([data-loading='true']) svg,
+  .sl-im-reload:active:not([data-loading='true']) svg {
+    transform: none;
+    transition: none;
+  }
+
+  .sl-im-brand svg,
+  .sl-im-brand:hover::after,
+  .sl-im-edit[aria-pressed='true'] svg,
+  .sl-im-download[data-downloading='true'] svg,
+  .sl-im-reload[data-loading='true']::after,
+  .sl-im-audio[data-active='true'] svg path:nth-child(2),
+  .sl-im-audio[data-active='true'] svg path:nth-child(3) {
+    animation: none;
+  }
+
+  .sl-titlebar-icon-btn,
+  .sl-titlebar-pill-btn {
+    scale: 1;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .sl-titlebar-icon-btn:active,
+  .sl-titlebar-pill-btn:active {
+    scale: 1;
+  }
+
+  .sl-left-rail-animated,
+  .sl-left-rail-animated[data-phase='enter'],
+  .sl-left-rail-animated[data-phase='exit'] {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+
+  @starting-style {
+    .sl-left-rail-animated {
+      opacity: 0;
+      transform: none;
+    }
+  }
+
+  .sl-left-rail-chevron,
+  .sl-left-rail-fold,
+  .sl-left-rail-fold-inner,
+  .sl-left-rail-fold[data-open='false'] .sl-left-rail-fold-inner,
+  .sl-left-rail-active-pill[data-ready='true'] {
+    transition: opacity 120ms ease;
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-im-brand svg,
+:root[data-reduce-motion='true'] .sl-im-plus svg,
+:root[data-reduce-motion='true'] .sl-im-edit svg,
+:root[data-reduce-motion='true'] .sl-im-rail svg,
+:root[data-reduce-motion='true'] .sl-im-reload svg,
+:root[data-reduce-motion='true'] .sl-im-brand:hover svg,
+:root[data-reduce-motion='true'] .sl-im-plus:hover svg,
+:root[data-reduce-motion='true'] .sl-im-plus:active svg,
+:root[data-reduce-motion='true'] .sl-im-edit:hover svg,
+:root[data-reduce-motion='true'] .sl-im-edit:active svg,
+:root[data-reduce-motion='true'] .sl-im-rail:hover svg,
+:root[data-reduce-motion='true'] .sl-im-rail:active svg,
+:root[data-reduce-motion='true'] .sl-im-reload:hover:not([data-loading='true']) svg,
+:root[data-reduce-motion='true'] .sl-im-reload:active:not([data-loading='true']) svg {
+  transform: none;
+  transition: none;
+}
+
+:root[data-reduce-motion='true'] .sl-im-brand svg,
+:root[data-reduce-motion='true'] .sl-im-brand:hover::after,
+:root[data-reduce-motion='true'] .sl-im-edit[aria-pressed='true'] svg,
+:root[data-reduce-motion='true'] .sl-im-download[data-downloading='true'] svg,
+:root[data-reduce-motion='true'] .sl-im-reload[data-loading='true']::after,
+:root[data-reduce-motion='true'] .sl-im-audio[data-active='true'] svg path:nth-child(2),
+:root[data-reduce-motion='true'] .sl-im-audio[data-active='true'] svg path:nth-child(3) {
+  animation: none;
+}
+
+:root[data-reduce-motion='true'] .sl-titlebar-icon-btn,
+:root[data-reduce-motion='true'] .sl-titlebar-pill-btn {
+  scale: 1;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+:root[data-reduce-motion='true'] .sl-titlebar-icon-btn:active,
+:root[data-reduce-motion='true'] .sl-titlebar-pill-btn:active {
+  scale: 1;
+}
+
+:root[data-reduce-motion='true'] .sl-left-rail-animated,
+:root[data-reduce-motion='true'] .sl-left-rail-animated[data-phase='enter'],
+:root[data-reduce-motion='true'] .sl-left-rail-animated[data-phase='exit'] {
+  transform: none;
+  transition: opacity 120ms ease;
+}
+
+@starting-style {
+  :root[data-reduce-motion='true'] .sl-left-rail-animated {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-left-rail-chevron,
+:root[data-reduce-motion='true'] .sl-left-rail-fold,
+:root[data-reduce-motion='true'] .sl-left-rail-fold-inner,
+:root[data-reduce-motion='true'] .sl-left-rail-fold[data-open='false'] .sl-left-rail-fold-inner,
+:root[data-reduce-motion='true'] .sl-left-rail-active-pill[data-ready='true'] {
+  transition: opacity 120ms ease;
+  transform: none;
 }

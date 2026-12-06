@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GripVertical, Plus, Search, X } from 'lucide-react';
 import type { WidgetCard } from '../types/model';
 import {
@@ -11,6 +11,11 @@ import { WidgetHost, isBuiltinWidget } from './WidgetHost';
 import { packageToCatalogEntry, useWidgetPackages } from './useWidgetPackages';
 import './widgets.css';
 import { useDialogFocus } from '../overlay/useDialogFocus';
+import {
+  consumePanelOrigin,
+  useButtonToPanelFlip,
+  useSlidingHighlight,
+} from '../theme/motionHooks';
 
 export interface WidgetGalleryProps {
   onAddWidget: (manifest: WidgetManifest, size: WidgetSizePreset) => void;
@@ -36,8 +41,21 @@ const NOOP_UPDATE = () => {
 export function WidgetGallery({ onAddWidget, onClose }: WidgetGalleryProps) {
   // Focus trap + restore for this modal (MEDIO 19).
   const dialogFocusRef = useDialogFocus<HTMLElement>();
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const filtersRef = useRef<HTMLDivElement | null>(null);
+  const setSheetRef = useCallback(
+    (el: HTMLElement | null) => {
+      sheetRef.current = el;
+      dialogFocusRef(el);
+    },
+    [dialogFocusRef],
+  );
+  const [originRect] = useState(() => consumePanelOrigin('widgets'));
+  useButtonToPanelFlip(sheetRef, originRect);
+
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('Todos');
+  const filterHighlight = useSlidingHighlight(filtersRef, '.sl-wg-filter-pill.is-active', [category]);
   const [selectedSizes, setSelectedSizes] = useState<Record<string, WidgetSizePreset>>(
     () => {
       const initial: Record<string, WidgetSizePreset> = {};
@@ -108,7 +126,7 @@ export function WidgetGallery({ onAddWidget, onClose }: WidgetGalleryProps) {
     >
       <section
         className="sl-wg-sheet"
-        ref={dialogFocusRef}
+        ref={setSheetRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sl-wg-title"
@@ -147,10 +165,23 @@ export function WidgetGallery({ onAddWidget, onClose }: WidgetGalleryProps) {
           </div>
 
           <div
+            ref={filtersRef}
             className="sl-wg-filters"
             role="group"
             aria-label="Filtrar por categoría"
+            data-pill-visible={filterHighlight.visible ? 'true' : undefined}
           >
+            <span
+              className="sl-wg-filter-pill-bg"
+              aria-hidden="true"
+              data-ready={filterHighlight.ready ? 'true' : undefined}
+              style={{
+                width: filterHighlight.width,
+                height: filterHighlight.height,
+                transform: `translate3d(${filterHighlight.x}px, ${filterHighlight.y}px, 0)`,
+                opacity: filterHighlight.visible ? 1 : 0,
+              }}
+            />
             {CATEGORIES.map((cat) => {
               const active = category === cat;
               return (
@@ -187,7 +218,7 @@ export function WidgetGallery({ onAddWidget, onClose }: WidgetGalleryProps) {
             </div>
           ) : (
             <div className="sl-wg-grid">
-              {filteredWidgets.map((manifest) => {
+              {filteredWidgets.map((manifest, idx) => {
                 const size = selectedSizes[manifest.id] ?? manifest.defaultSize;
                 const packaged = !isBuiltinWidget(manifest.id);
                 const dims = manifest.sizes[size];
@@ -201,7 +232,11 @@ export function WidgetGallery({ onAddWidget, onClose }: WidgetGalleryProps) {
                 };
 
                 return (
-                  <article key={manifest.id} className="sl-wg-item">
+                  <article
+                    key={manifest.id}
+                    className="sl-wg-item"
+                    style={{ '--sl-stagger-i': Math.min(idx, 12) } as CSSProperties}
+                  >
                     <div className="sl-wg-preview-stage">
                       <div className={`sl-wg-preview-card sl-wg-preview-card--${size.toLowerCase()}`}>
                         <div className="sl-wg-preview-header">

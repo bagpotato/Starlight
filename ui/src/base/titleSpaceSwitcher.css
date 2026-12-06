@@ -1,4 +1,4 @@
-/* Title-bar space switcher: compact track + sliding bead (language of docs/botones-espacios.html).
+/* Title-bar space switcher: compact track + sliding bead + live liquid bulge.
    Tab = 30px, gap = 2px (TSW_TAB / TSW_GAP in TitleSpaceSwitcher.tsx). Only transform/opacity animate. */
 
 .sl-tsw {
@@ -28,10 +28,26 @@
   display: none;
 }
 
+.sl-tsw-bulge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sl-tsw-bulge-path {
+  fill: color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 22%, transparent);
+  transition: fill 200ms ease;
+}
+
 .sl-tsw-bead {
   position: absolute;
   top: 2px;
   left: 2px;
+  z-index: 1;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -51,6 +67,7 @@
 
 .sl-tsw-tab {
   position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 30px;

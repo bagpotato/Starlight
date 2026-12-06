@@ -1,4 +1,13 @@
 import {
+  clampEditGridDotSize,
+  clampEditGridOpacity,
+  DEFAULT_EDIT_GRID,
+  hexToRgbTuple,
+  resolveEditGridColors,
+  sanitizeEditGridColor,
+  sanitizeEditGridStyle,
+} from '../grid/editGridConfig';
+import {
   DEFAULT_ACCENT,
   isHexColor,
   isSafeCssColor,
@@ -10,7 +19,7 @@ import {
 } from '../security/css';
 import { hasOwn } from '../security/objects';
 import { sanitizeSettingsPatch } from '../security/validate';
-import type { AppSettings, DensityMode, Space, ThemeMode } from '../types/model';
+import type { AppSettings, DensityMode, EditGridStyle, Space, ThemeMode } from '../types/model';
 
 const USER_CSS_STYLE_ID = 'sl-user-css';
 
@@ -26,24 +35,6 @@ export function resolveThemeMode(mode: ThemeMode): 'light' | 'dark' {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   return 'light';
-}
-
-function hexToRgb(hex: string): [number, number, number] | null {
-  const cleaned = hex.replace('#', '').trim();
-  if (!/^[0-9a-f]+$/i.test(cleaned)) return null;
-  if (cleaned.length === 3 || cleaned.length === 4) {
-    const r = parseInt(cleaned[0]! + cleaned[0]!, 16);
-    const g = parseInt(cleaned[1]! + cleaned[1]!, 16);
-    const b = parseInt(cleaned[2]! + cleaned[2]!, 16);
-    return [r, g, b];
-  }
-  if (cleaned.length === 6 || cleaned.length === 8) {
-    const r = parseInt(cleaned.slice(0, 2), 16);
-    const g = parseInt(cleaned.slice(2, 4), 16);
-    const b = parseInt(cleaned.slice(4, 6), 16);
-    return [r, g, b];
-  }
-  return null;
 }
 
 let systemMq: MediaQueryList | null = null;
@@ -92,7 +83,7 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
         : DEFAULT_ACCENT;
   root.style.setProperty('--sl-accent', effectiveAccent);
 
-  const rgb = hexToRgb(effectiveAccent);
+  const rgb = hexToRgbTuple(effectiveAccent);
   if (rgb) {
     const [r, g, b] = rgb;
     root.style.setProperty(
@@ -106,6 +97,26 @@ export function applyTheme(settings: AppSettings, activeSpace?: Space, options: 
         : effectiveAccent,
     );
   }
+
+  const gridStyle = sanitizeEditGridStyle(settings.editGridStyle);
+  const gridDotSize = clampEditGridDotSize(settings.editGridDotSize);
+  const gridOpacity = clampEditGridOpacity(settings.editGridOpacity);
+  const gridColor = sanitizeEditGridColor(settings.editGridColor);
+  const gridWave =
+    typeof settings.editGridWave === 'boolean' ? settings.editGridWave : DEFAULT_EDIT_GRID.editGridWave;
+
+  const { color: resolvedGridColor, activeColor: resolvedGridActiveColor } = resolveEditGridColors(
+    gridColor,
+    gridStyle,
+    effectiveAccent,
+    resolved,
+  );
+  root.setAttribute('data-edit-grid-style', gridStyle);
+  root.setAttribute('data-edit-grid-wave', gridWave ? 'true' : 'false');
+  root.style.setProperty('--sl-grid-dot-size', `${gridDotSize}px`);
+  root.style.setProperty('--sl-grid-opacity', String(gridOpacity));
+  root.style.setProperty('--sl-grid-color', resolvedGridColor);
+  root.style.setProperty('--sl-grid-color-active', resolvedGridActiveColor);
 
   const radius = Number.isFinite(settings.radius) ? Math.max(0, Math.min(28, Math.round(settings.radius))) : 18;
   root.style.setProperty('--sl-radius-card', `${radius}px`);
@@ -180,6 +191,11 @@ export interface ExportedTheme {
   radius: number;
   shadow: number;
   fontFamily: string;
+  editGridStyle?: EditGridStyle;
+  editGridDotSize?: number;
+  editGridOpacity?: number;
+  editGridColor?: string;
+  editGridWave?: boolean;
   userCss: string;
 }
 
@@ -193,6 +209,11 @@ export function exportThemeJson(settings: AppSettings, name = 'Mi tema Starlight
     radius: settings.radius,
     shadow: settings.shadow,
     fontFamily: settings.fontFamily,
+    editGridStyle: settings.editGridStyle,
+    editGridDotSize: settings.editGridDotSize,
+    editGridOpacity: settings.editGridOpacity,
+    editGridColor: settings.editGridColor,
+    editGridWave: settings.editGridWave,
     userCss: settings.userCss,
   };
   return JSON.stringify(payload, null, 2);
@@ -209,7 +230,7 @@ export const MAX_THEME_FILE_BYTES = 256 * 1024;
 
 /**
  * Parses a theme JSON. Only appearance keys are accepted (theme, accent,
- * density, radius, shadow, fontFamily; legacy names are mapped) and
+ * density, radius, shadow, fontFamily, editGrid*; legacy names are mapped) and
  * `userCss` is returned separately so it is never applied silently.
  */
 export function parseImportedTheme(raw: string): ImportedTheme | null {
@@ -219,7 +240,19 @@ export function parseImportedTheme(raw: string): ImportedTheme | null {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
     const full = sanitizeSettingsPatch(data, { allowUserCss: false });
     const patch: Partial<AppSettings> = {};
-    for (const key of ['theme', 'accent', 'density', 'radius', 'shadow', 'fontFamily'] as const) {
+    for (const key of [
+      'theme',
+      'accent',
+      'density',
+      'radius',
+      'shadow',
+      'fontFamily',
+      'editGridStyle',
+      'editGridDotSize',
+      'editGridOpacity',
+      'editGridColor',
+      'editGridWave',
+    ] as const) {
       if (full[key] !== undefined) {
         (patch as Record<string, unknown>)[key] = full[key];
       }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { X } from 'lucide-react';
 import { useStarlightStore } from '../store/useStarlightStore';
 import type { ToastItem } from '../types/model';
@@ -13,19 +13,43 @@ interface SingleToastProps {
 
 function SingleToast({ toast, onDismiss, onAction }: SingleToastProps) {
   const durationMs = toast.durationMs ?? DEFAULT_TOAST_DURATION_MS;
+  const [hovered, setHovered] = useState(false);
+  const remainingRef = useRef<number | null>(null);
+  const startedAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
     if (durationMs <= 0) return;
-    const elapsed = Math.max(0, Date.now() - toast.createdAt);
-    const remaining = Math.max(250, durationMs - elapsed);
+    if (remainingRef.current === null) {
+      const elapsed = Math.max(0, Date.now() - toast.createdAt);
+      remainingRef.current = Math.max(250, durationMs - elapsed);
+    }
+    if (hovered) return;
+
+    const ms = remainingRef.current;
+    startedAtRef.current = Date.now();
     const timer = setTimeout(() => {
       onDismiss(toast.id);
-    }, remaining);
-    return () => clearTimeout(timer);
-  }, [toast.id, toast.createdAt, durationMs, onDismiss]);
+    }, ms);
+
+    return () => {
+      clearTimeout(timer);
+      const spent = Date.now() - startedAtRef.current;
+      if (remainingRef.current !== null) {
+        remainingRef.current = Math.max(250, remainingRef.current - spent);
+      }
+    };
+  }, [toast.id, toast.createdAt, durationMs, hovered, onDismiss]);
 
   return (
-    <div className="sl-toast" data-hit-region="true" role="status" aria-live="polite">
+    <div
+      className="sl-toast"
+      data-hit-region="true"
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <span className="sl-toast-dot" aria-hidden="true" />
       <span className="sl-toast-msg">{toast.message}</span>
       {toast.actionLabel && (
         <button
@@ -38,12 +62,19 @@ function SingleToast({ toast, onDismiss, onAction }: SingleToastProps) {
       )}
       <button
         type="button"
-        className="sl-icon-btn"
+        className="sl-icon-btn sl-toast-close"
         onClick={() => onDismiss(toast.id)}
         aria-label="Cerrar aviso"
       >
         <X size={15} aria-hidden="true" />
       </button>
+      {durationMs > 0 && (
+        <span
+          className="sl-toast-progress"
+          aria-hidden="true"
+          style={{ '--sl-toast-duration': `${durationMs}ms` } as CSSProperties}
+        />
+      )}
     </div>
   );
 }

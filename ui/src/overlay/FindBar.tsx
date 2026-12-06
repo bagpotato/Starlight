@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CaseSensitive, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { ipc } from '../ipc';
 import { useStarlightStore } from '../store/useStarlightStore';
+import { usePresence } from '../theme/motionHooks';
 
 /**
  * Find in page (Ctrl+F) for one web card, over `tile.find` (WebView2's Find API with its own
@@ -18,8 +19,10 @@ export function FindBar() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const seq = useRef(0);
+  const { mounted, phase } = usePresence(Boolean(findCardId), 170);
 
   useEffect(() => {
+    if (!findCardId) return;
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [findCardId]);
@@ -48,12 +51,21 @@ export function FindBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, findCardId]);
 
-  if (!findCardId) return null;
+  if (!mounted) return null;
+
+  const countText = error
+    ? error
+    : matches === null
+      ? ''
+      : matches === 1
+        ? '1 coincidencia'
+        : `${matches} coincidencias`;
 
   return (
     <section
-      className="sl-findbar"
+      className="sl-findbar sl-fold-panel"
       data-hit-region="true"
+      data-phase={phase}
       role="search"
       aria-label={`Buscar en la página${title ? `: ${title}` : ''}`}
       onKeyDown={(e) => {
@@ -81,7 +93,14 @@ export function FindBar() {
         }}
       />
       <span className="sl-findbar-count sl-tabular" role="status" aria-live="polite">
-        {error ? error : matches === null ? '' : matches === 1 ? '1 coincidencia' : `${matches} coincidencias`}
+        {countText ? (
+          <span
+            key={error ? `err-${error}` : `m-${matches}-${query}`}
+            className="sl-findbar-count-pill"
+          >
+            {countText}
+          </span>
+        ) : null}
       </span>
       <button
         type="button"

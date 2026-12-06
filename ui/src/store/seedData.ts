@@ -1,3 +1,4 @@
+import { DEFAULT_EDIT_GRID } from '../grid/editGridConfig';
 import { DEFAULT_PROFILE_ID, type AppSettings, type Card, type PersistedState, type Space } from '../types/model';
 
 export function generateUuidV4(): string {
@@ -61,6 +62,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   adblockEnabled: true,
   tourCompleted: true, // Can be re-launched from Settings or ?tour=1
   siteZoom: {},
+  ...DEFAULT_EDIT_GRID,
 };
 
 export function createSeedState(): PersistedState {

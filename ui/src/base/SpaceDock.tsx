@@ -9,10 +9,12 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { Plus } from 'lucide-react';
+import { computeLiquidBulgePath } from '../theme/motionHooks';
 import type { Space, SpaceId } from '../types/model';
 import {
   BEAD_LIFT,
   BEAD_R,
+  DOCK_CR,
   DOCK_TOP,
   clampBeadX,
   computeBarPath,
@@ -61,6 +63,9 @@ export function SpaceDock({
 }: SpaceDockProps) {
   const dockRef = useRef<HTMLDivElement | null>(null);
   const barPathRef = useRef<SVGPathElement | null>(null);
+  const hoverBulgeRef = useRef<SVGPathElement | null>(null);
+  const sheenRef = useRef<SVGPathElement | null>(null);
+  const hoverLastRef = useRef<{ x: number; t: number }>({ x: 0, t: 0 });
   const beadRef = useRef<HTMLButtonElement | null>(null);
   const glowRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -328,6 +333,44 @@ export function SpaceDock({
   const beadIconKey = displayedSpace ? resolveSpaceIconKey(displayedSpace, displayedPrivate) : 'home';
   const beadIcon = useIconSwap(beadIconKey);
 
+  const handleTabsPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isReducedMotion()) return;
+    const dockEl = dockRef.current;
+    if (!dockEl) return;
+    const rect = dockEl.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : springRef.current.width || dockWidth;
+    const localX = Math.max(DOCK_CR, Math.min(width - DOCK_CR, event.clientX - rect.left));
+    const now = performance.now();
+    const prev = hoverLastRef.current;
+    const dt = Math.max(8, now - prev.t);
+    const vel = prev.t > 0 ? ((localX - prev.x) / dt) * 1000 : 0;
+    hoverLastRef.current = { x: localX, t: now };
+
+    const bulgeD = computeLiquidBulgePath({
+      length: width,
+      thickness: 10,
+      center: localX,
+      bulge: 5,
+      shoulder: 30,
+      velocity: vel,
+      orientation: 'horizontal-top',
+    });
+    if (hoverBulgeRef.current) {
+      hoverBulgeRef.current.setAttribute('d', bulgeD);
+      hoverBulgeRef.current.setAttribute('data-active', 'true');
+    }
+    if (sheenRef.current) {
+      sheenRef.current.setAttribute('d', bulgeD);
+      sheenRef.current.setAttribute('data-active', 'true');
+    }
+  };
+
+  const handleTabsPointerLeave = () => {
+    hoverLastRef.current = { x: 0, t: 0 };
+    hoverBulgeRef.current?.removeAttribute('data-active');
+    sheenRef.current?.removeAttribute('data-active');
+  };
+
   return (
     <div className="sl-space-dock-row">
       <div
@@ -337,7 +380,18 @@ export function SpaceDock({
       >
         <div ref={glowRef} className="sl-space-dock-glow" data-testid="space-dock-glow" aria-hidden="true" />
         <svg className="sl-space-dock-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="sl-dock-sheen-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+              <stop offset="50%" stopColor="rgba(255,255,255,0.48)" />
+              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+            </linearGradient>
+          </defs>
           <path ref={barPathRef} className="sl-space-dock-bar" />
+          <g transform={`translate(0, ${DOCK_TOP - 4})`}>
+            <path ref={hoverBulgeRef} className="sl-space-dock-bulge" />
+            <path ref={sheenRef} className="sl-space-dock-sheen" />
+          </g>
         </svg>
 
         <div
@@ -346,6 +400,8 @@ export function SpaceDock({
           aria-label="Espacios"
           style={{ gridTemplateColumns: `repeat(${Math.max(1, spaces.length)}, 1fr)` }}
           onKeyDown={handleTabListKeyDown}
+          onPointerMove={handleTabsPointerMove}
+          onPointerLeave={handleTabsPointerLeave}
         >
           {spaces.map((space, index) => {
             const isSelected = index === displayIndex;

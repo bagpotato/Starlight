@@ -3,6 +3,11 @@
  * imported ExportBundles (audit C2), persisted `ui.state` from Rust, and the
  * `state:sync` snapshots exchanged between base and overlay (C4).
  */
+import {
+  clampEditGridDotSize,
+  clampEditGridOpacity,
+  isEditGridStyle,
+} from '../grid/editGridConfig';
 import { DEFAULT_SETTINGS, generateUuidV4 } from '../store/seedData';
 import type { CoreSettings } from '../types/generated';
 import {
@@ -178,6 +183,24 @@ export function sanitizeSettingsPatch(
     if (has(key) && typeof raw[key] === 'boolean') out[key] = raw[key] as boolean;
   }
   if (has('siteZoom')) out.siteZoom = sanitizeSiteZoom(raw.siteZoom);
+  if (has('editGridStyle') && isEditGridStyle(raw.editGridStyle)) {
+    out.editGridStyle = raw.editGridStyle;
+  }
+  if (has('editGridDotSize') && typeof raw.editGridDotSize === 'number' && Number.isFinite(raw.editGridDotSize)) {
+    out.editGridDotSize = clampEditGridDotSize(raw.editGridDotSize);
+  }
+  if (has('editGridOpacity') && typeof raw.editGridOpacity === 'number' && Number.isFinite(raw.editGridOpacity)) {
+    out.editGridOpacity = clampEditGridOpacity(raw.editGridOpacity);
+  }
+  if (has('editGridColor') && typeof raw.editGridColor === 'string') {
+    const trimmed = raw.editGridColor.trim();
+    if (trimmed === 'auto' || trimmed === 'accent' || isHexColor(trimmed)) {
+      out.editGridColor = trimmed;
+    }
+  }
+  if (has('editGridWave') && typeof raw.editGridWave === 'boolean') {
+    out.editGridWave = raw.editGridWave;
+  }
   return out;
 }
 

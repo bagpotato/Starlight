@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
   Download,
   Keyboard,
   LayoutGrid,
@@ -43,8 +44,10 @@ import { ProfilesSettings } from './ProfilesSettings';
 import { SettingsTabRail } from './SettingsTabRail';
 import { BrowserImportSettings } from './BrowserImportSettings';
 import { AiAssistantSettings } from './AiAssistantSettings';
+import { EditGridSettings } from './EditGridSettings';
 import '../base/aiPanel.css';
 import { useDialogFocus } from '../overlay/useDialogFocus';
+import { useButtonToPanelFlip, usePresence } from '../theme/motionHooks';
 
 const ACCENT_PRESETS = [
   { hex: '#2F66F5', name: 'Azul Starlight' },
@@ -126,9 +129,28 @@ function formatKeyCombo(e: KeyboardEvent): string | null {
   return parts.join('+');
 }
 
+function FoldGroup({ open, children }: { open: boolean; children: ReactNode }) {
+  const { mounted, phase } = usePresence(open, 210);
+  if (!mounted) return null;
+  return (
+    <div className="sl-fold-panel sl-settings-fold-body" data-phase={phase}>
+      {children}
+    </div>
+  );
+}
+
 export function SettingsSheet() {
   // Focus trap + restore for this modal (MEDIO 19).
   const dialogFocusRef = useDialogFocus<HTMLElement>();
+  const modalRef = useRef<HTMLElement | null>(null);
+  const setModalRef = useCallback(
+    (el: HTMLElement | null) => {
+      modalRef.current = el;
+      dialogFocusRef(el);
+    },
+    [dialogFocusRef],
+  );
+  useButtonToPanelFlip(modalRef, 'settings', true);
   const settingsTab = useStarlightStore((s) => s.settingsTab);
   const settings = useStarlightStore((s) => s.settings);
   const spaces = useStarlightStore((s) => s.spaces);
@@ -166,6 +188,26 @@ export function SettingsSheet() {
   const [pendingThemeCss, setPendingThemeCss] = useState<string | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const userCssCheck = useMemo(() => sanitizeUserCss(settings.userCss), [settings.userCss]);
+  const [cssSectionOpen, setCssSectionOpen] = useState<boolean>(
+    () => settings.userCss.trim().length > 0,
+  );
+  const [backupSectionOpen, setBackupSectionOpen] = useState<boolean>(true);
+  const [tabTransition, setTabTransition] = useState<{
+    tab: SettingsTab;
+    dir: 'up' | 'down' | 'none';
+  }>({ tab: settingsTab, dir: 'none' });
+
+  if (tabTransition.tab !== settingsTab) {
+    const prevIdx = TABS.findIndex((t) => t.id === tabTransition.tab);
+    const nextIdx = TABS.findIndex((t) => t.id === settingsTab);
+    const dir =
+      prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx
+        ? nextIdx > prevIdx
+          ? 'down'
+          : 'up'
+        : 'none';
+    setTabTransition({ tab: settingsTab, dir });
+  }
 
   useEffect(() => {
     if (!sortedSpaces.some((sp) => sp.id === editingSpaceId)) {
@@ -248,6 +290,9 @@ export function SettingsSheet() {
       }
       // S4: CSS from a theme file is never applied without explicit confirmation.
       setPendingThemeCss(parsed.userCss);
+      if (parsed.userCss !== null) {
+        setCssSectionOpen(true);
+      }
       pushToast({
         message: parsed.userCss
           ? 'Tema importado. Revisa el CSS personalizado antes de aplicarlo'
@@ -350,7 +395,7 @@ export function SettingsSheet() {
     >
       <section
         className="sl-settings-modal"
-        ref={dialogFocusRef}
+        ref={setModalRef}
         data-hit-region="true"
         role="dialog"
         aria-modal="true"
@@ -378,6 +423,7 @@ export function SettingsSheet() {
           </header>
 
           <div className="sl-settings-scroll">
+            <div key={settingsTab} className="sl-settings-tabpanel" data-dir={tabTransition.dir}>
             {/* TAB 1: APARIENCIA */}
             {settingsTab === 'apariencia' && (
               <>
@@ -564,54 +610,68 @@ export function SettingsSheet() {
                       <span className="sl-toggle-thumb" />
                     </button>
                   </div>
+
+                  <EditGridSettings />
                 </section>
 
                 <section className="sl-settings-section">
-                  <h4 className="sl-settings-section-title">CSS de usuario (@layer user)</h4>
-                  <div className="sl-settings-row sl-settings-row--stack">
-                    <span className="sl-settings-desc">
-                      Las reglas se inyectan dentro de la capa @layer user del lienzo (nunca en los diálogos de seguridad). No se permiten @import, url() ni recursos externos.
+                  <button
+                    type="button"
+                    className="sl-settings-section-toggle"
+                    aria-expanded={cssSectionOpen}
+                    onClick={() => setCssSectionOpen((v) => !v)}
+                  >
+                    <h4 className="sl-settings-section-title">CSS de usuario (@layer user)</h4>
+                    <span className="sl-settings-fold-chevron" aria-hidden="true">
+                      <ChevronDown size={16} />
                     </span>
-                    <textarea
-                      className="sl-textarea"
-                      value={settings.userCss}
-                      onChange={(e) => updateSettings({ userCss: e.target.value })}
-                      placeholder={':root {\n  --sl-canvas: #eef4ff;\n}'}
-                      aria-label="Editor de CSS de usuario"
-                      spellCheck={false}
-                    />
-                    {userCssCheck.warnings.length > 0 ? (
-                      <span className="sl-settings-desc" role="status">
-                        {userCssCheck.rejected ? 'CSS desactivado: ' : 'Aviso: '}
-                        {userCssCheck.warnings.join(' · ')}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {pendingThemeCss !== null ? (
-                    <div className="sl-settings-row sl-settings-row--stack" role="group" aria-label="CSS del tema importado">
-                      <span className="sl-settings-label">El tema importado incluye CSS personalizado</span>
+                  </button>
+                  <FoldGroup open={cssSectionOpen}>
+                    <div className="sl-settings-row sl-settings-row--stack">
                       <span className="sl-settings-desc">
-                        No se ha aplicado. El CSS de terceros puede alterar la apariencia de la interfaz; aplícalo solo si confías en su origen.
+                        Las reglas se inyectan dentro de la capa @layer user del lienzo (nunca en los diálogos de seguridad). No se permiten @import, url() ni recursos externos.
                       </span>
-                      <textarea className="sl-textarea" value={pendingThemeCss} readOnly aria-label="CSS del tema importado" />
-                      <div className="sl-inline-actions">
-                        <button type="button" className="sl-btn sl-btn--secondary" onClick={() => setPendingThemeCss(null)}>
-                          Descartar CSS
-                        </button>
-                        <button
-                          type="button"
-                          className="sl-btn sl-btn--primary"
-                          onClick={() => {
-                            updateSettings({ userCss: pendingThemeCss });
-                            setPendingThemeCss(null);
-                          }}
-                        >
-                          Aplicar CSS
-                        </button>
-                      </div>
+                      <textarea
+                        className="sl-textarea"
+                        value={settings.userCss}
+                        onChange={(e) => updateSettings({ userCss: e.target.value })}
+                        placeholder={':root {\n  --sl-canvas: #eef4ff;\n}'}
+                        aria-label="Editor de CSS de usuario"
+                        spellCheck={false}
+                      />
+                      {userCssCheck.warnings.length > 0 ? (
+                        <span className="sl-settings-desc" role="status">
+                          {userCssCheck.rejected ? 'CSS desactivado: ' : 'Aviso: '}
+                          {userCssCheck.warnings.join(' · ')}
+                        </span>
+                      ) : null}
                     </div>
-                  ) : null}
+
+                    {pendingThemeCss !== null ? (
+                      <div className="sl-settings-row sl-settings-row--stack sl-fold-panel" role="group" aria-label="CSS del tema importado">
+                        <span className="sl-settings-label">El tema importado incluye CSS personalizado</span>
+                        <span className="sl-settings-desc">
+                          No se ha aplicado. El CSS de terceros puede alterar la apariencia de la interfaz; aplícalo solo si confías en su origen.
+                        </span>
+                        <textarea className="sl-textarea" value={pendingThemeCss} readOnly aria-label="CSS del tema importado" />
+                        <div className="sl-inline-actions">
+                          <button type="button" className="sl-btn sl-btn--secondary" onClick={() => setPendingThemeCss(null)}>
+                            Descartar CSS
+                          </button>
+                          <button
+                            type="button"
+                            className="sl-btn sl-btn--primary"
+                            onClick={() => {
+                              updateSettings({ userCss: pendingThemeCss });
+                              setPendingThemeCss(null);
+                            }}
+                          >
+                            Aplicar CSS
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </FoldGroup>
 
                   <div className="sl-settings-row">
                     <div className="sl-settings-row-info">
@@ -852,7 +912,7 @@ export function SettingsSheet() {
                       </div>
 
                       {selectedSpace.wallpaper?.kind === 'solid' && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className="sl-fold-panel" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <input
                             type="color"
                             className="sl-color-input"
@@ -882,7 +942,7 @@ export function SettingsSheet() {
                       {selectedSpace.wallpaper?.kind === 'gradient' && (
                         <input
                           type="text"
-                          className="sl-input"
+                          className="sl-input sl-fold-panel"
                           value={selectedSpace.wallpaper.value || ''}
                           onChange={(e) =>
                             updateSpace(selectedSpace.id, {
@@ -895,7 +955,7 @@ export function SettingsSheet() {
                       )}
 
                       {selectedSpace.wallpaper?.kind === 'image' && (
-                        <div className="sl-inline-actions">
+                        <div className="sl-inline-actions sl-fold-panel">
                           <button
                             type="button"
                             className="sl-btn sl-btn--secondary"
@@ -1254,86 +1314,98 @@ export function SettingsSheet() {
                 </section>
 
                 <section className="sl-settings-section">
-                  <h4 className="sl-settings-section-title">Copia de configuración completa</h4>
+                  <button
+                    type="button"
+                    className="sl-settings-section-toggle"
+                    aria-expanded={backupSectionOpen}
+                    onClick={() => setBackupSectionOpen((v) => !v)}
+                  >
+                    <h4 className="sl-settings-section-title">Copia de configuración completa</h4>
+                    <span className="sl-settings-fold-chevron" aria-hidden="true">
+                      <ChevronDown size={16} />
+                    </span>
+                  </button>
 
-                  <div className="sl-settings-row">
-                    <div className="sl-settings-row-info">
-                      <span className="sl-settings-label">Exportar e importar espacios y ajustes</span>
-                      <span className="sl-settings-desc">
-                        Incluye espacios, distribuciones, tarjetas, widgets y apariencia. Nunca incluye cookies, sesiones, contraseñas, historial ni permisos.
-                      </span>
-                    </div>
-                    <div className="sl-inline-actions">
-                      <button
-                        type="button"
-                        className="sl-btn sl-btn--secondary"
-                        onClick={() => void handleExportBundle()}
-                      >
-                        <Download size={15} aria-hidden="true" />
-                        <span>Exportar configuración</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="sl-btn sl-btn--secondary"
-                        onClick={() => bundleFileInputRef.current?.click()}
-                      >
-                        <Upload size={15} aria-hidden="true" />
-                        <span>Importar configuración</span>
-                      </button>
-                      <input
-                        ref={bundleFileInputRef}
-                        type="file"
-                        accept="application/json,.json"
-                        style={{ display: 'none' }}
-                        onChange={(e) => void handleImportBundleFile(e)}
-                      />
-                    </div>
-                  </div>
-
-                  {pendingImport ? (
-                    <div className="sl-settings-row sl-settings-row--stack" role="group" aria-label="Confirmar importación">
-                      <span className="sl-settings-label">
-                        Importar {pendingImport.preview.spaces.length}{' '}
-                        {pendingImport.preview.spaces.length === 1 ? 'espacio' : 'espacios'} y{' '}
-                        {Object.keys(pendingImport.preview.cards).length} tarjetas
-                      </span>
-                      <span className="sl-settings-desc">
-                        Se añadirán como espacios nuevos; no se sobrescribe nada.
-                        {pendingImport.preview.droppedCards > 0
-                          ? ` Se omitirán ${pendingImport.preview.droppedCards} tarjetas con direcciones no permitidas.`
-                          : ''}
-                      </span>
-                      <label className="sl-permission-remember">
+                  <FoldGroup open={backupSectionOpen}>
+                    <div className="sl-settings-row">
+                      <div className="sl-settings-row-info">
+                        <span className="sl-settings-label">Exportar e importar espacios y ajustes</span>
+                        <span className="sl-settings-desc">
+                          Incluye espacios, distribuciones, tarjetas, widgets y apariencia. Nunca incluye cookies, sesiones, contraseñas, historial ni permisos.
+                        </span>
+                      </div>
+                      <div className="sl-inline-actions">
+                        <button
+                          type="button"
+                          className="sl-btn sl-btn--secondary"
+                          onClick={() => void handleExportBundle()}
+                        >
+                          <Download size={15} aria-hidden="true" />
+                          <span>Exportar configuración</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="sl-btn sl-btn--secondary"
+                          onClick={() => bundleFileInputRef.current?.click()}
+                        >
+                          <Upload size={15} aria-hidden="true" />
+                          <span>Importar configuración</span>
+                        </button>
                         <input
-                          type="checkbox"
-                          checked={pendingImport.applySettings}
-                          onChange={(e) =>
-                            setPendingImport({ ...pendingImport, applySettings: e.target.checked, applyUserCss: false })
-                          }
+                          ref={bundleFileInputRef}
+                          type="file"
+                          accept="application/json,.json"
+                          style={{ display: 'none' }}
+                          onChange={(e) => void handleImportBundleFile(e)}
                         />
-                        <span>Aplicar también la apariencia del archivo</span>
-                      </label>
-                      {pendingImport.preview.userCss !== null ? (
+                      </div>
+                    </div>
+
+                    {pendingImport ? (
+                      <div className="sl-settings-row sl-settings-row--stack sl-fold-panel" role="group" aria-label="Confirmar importación">
+                        <span className="sl-settings-label">
+                          Importar {pendingImport.preview.spaces.length}{' '}
+                          {pendingImport.preview.spaces.length === 1 ? 'espacio' : 'espacios'} y{' '}
+                          {Object.keys(pendingImport.preview.cards).length} tarjetas
+                        </span>
+                        <span className="sl-settings-desc">
+                          Se añadirán como espacios nuevos; no se sobrescribe nada.
+                          {pendingImport.preview.droppedCards > 0
+                            ? ` Se omitirán ${pendingImport.preview.droppedCards} tarjetas con direcciones no permitidas.`
+                            : ''}
+                        </span>
                         <label className="sl-permission-remember">
                           <input
                             type="checkbox"
-                            disabled={!pendingImport.applySettings}
-                            checked={pendingImport.applyUserCss}
-                            onChange={(e) => setPendingImport({ ...pendingImport, applyUserCss: e.target.checked })}
+                            checked={pendingImport.applySettings}
+                            onChange={(e) =>
+                              setPendingImport({ ...pendingImport, applySettings: e.target.checked, applyUserCss: false })
+                            }
                           />
-                          <span>Aplicar el CSS personalizado incluido (no recomendado si no confías en el origen)</span>
+                          <span>Aplicar también la apariencia del archivo</span>
                         </label>
-                      ) : null}
-                      <div className="sl-inline-actions">
-                        <button type="button" className="sl-btn sl-btn--secondary" onClick={() => setPendingImport(null)}>
-                          Cancelar
-                        </button>
-                        <button type="button" className="sl-btn sl-btn--primary" onClick={confirmImport}>
-                          Importar
-                        </button>
+                        {pendingImport.preview.userCss !== null ? (
+                          <label className="sl-permission-remember">
+                            <input
+                              type="checkbox"
+                              disabled={!pendingImport.applySettings}
+                              checked={pendingImport.applyUserCss}
+                              onChange={(e) => setPendingImport({ ...pendingImport, applyUserCss: e.target.checked })}
+                            />
+                            <span>Aplicar el CSS personalizado incluido (no recomendado si no confías en el origen)</span>
+                          </label>
+                        ) : null}
+                        <div className="sl-inline-actions">
+                          <button type="button" className="sl-btn sl-btn--secondary" onClick={() => setPendingImport(null)}>
+                            Cancelar
+                          </button>
+                          <button type="button" className="sl-btn sl-btn--primary" onClick={confirmImport}>
+                            Importar
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ) : null}
+                    ) : null}
+                  </FoldGroup>
 
                   <div className="sl-settings-row">
                     <div className="sl-settings-row-info">
@@ -1357,6 +1429,7 @@ export function SettingsSheet() {
                 </section>
               </>
             )}
+            </div>
           </div>
         </div>
       </section>

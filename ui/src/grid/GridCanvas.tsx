@@ -13,6 +13,7 @@ import type {
   Card,
   CardId,
   DensityMode,
+  EditGridStyle,
   LayoutItem,
   Space,
 } from '../types/model';
@@ -51,6 +52,11 @@ export interface GridCanvasProps {
   cardRadius: number;
   editMode: boolean;
   editOriginCardId: CardId | null;
+  gridStyle?: EditGridStyle;
+  gridDotSize?: number;
+  gridOpacity?: number;
+  gridColor?: string;
+  gridWave?: boolean;
   selectedCardIds: CardId[];
   focusedCardId: CardId | null;
   keyboardFocusCardId: CardId | null;
@@ -84,6 +90,11 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
   cardRadius,
   editMode,
   editOriginCardId,
+  gridStyle,
+  gridDotSize,
+  gridOpacity,
+  gridColor,
+  gridWave,
   selectedCardIds,
   focusedCardId,
   keyboardFocusCardId,
@@ -540,6 +551,11 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
           rows={gridRows}
           origin={constellationOrigin}
           visible={editMode}
+          style={gridStyle}
+          dotSize={gridDotSize}
+          opacity={gridOpacity}
+          color={gridColor}
+          waveEnabled={gridWave}
         />
 
         {/* Drag / resize snap ghost placeholders */}

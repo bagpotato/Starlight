@@ -69,6 +69,27 @@
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
 }
 
+.sl-space-dock-bulge {
+  fill: color-mix(in srgb, var(--sl-dock-acc, var(--sl-accent)) 14%, var(--sl-card));
+  opacity: 0;
+  transition: opacity 180ms var(--sl-spring-gentle, ease);
+}
+
+.sl-space-dock-bulge[data-active='true'] {
+  opacity: 0.72;
+}
+
+.sl-space-dock-sheen {
+  fill: url(#sl-dock-sheen-grad);
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 180ms var(--sl-spring-gentle, ease);
+}
+
+.sl-space-dock-sheen[data-active='true'] {
+  opacity: 0.58;
+}
+
 .sl-space-dock-tabs {
   position: absolute;
   left: 0;
@@ -249,8 +270,10 @@
   .sl-space-dock-tab svg,
   .sl-space-dock-label,
   .sl-space-bead,
-  .sl-space-add-ext {
-    transition-duration: 0.01ms !important;
+  .sl-space-add-ext,
+  .sl-space-dock-bulge,
+  .sl-space-dock-sheen {
+    transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
   }
 }
 
@@ -259,8 +282,10 @@
 :root[data-reduce-motion='true'] .sl-space-dock-tab svg,
 :root[data-reduce-motion='true'] .sl-space-dock-label,
 :root[data-reduce-motion='true'] .sl-space-bead,
-:root[data-reduce-motion='true'] .sl-space-add-ext {
-  transition-duration: 0.01ms !important;
+:root[data-reduce-motion='true'] .sl-space-add-ext,
+:root[data-reduce-motion='true'] .sl-space-dock-bulge,
+:root[data-reduce-motion='true'] .sl-space-dock-sheen {
+  transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

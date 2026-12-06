@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
-import { FolderKanban, Globe, LayoutGrid, Pin, PinOff } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { ChevronDown, FolderKanban, Globe, LayoutGrid, Pin, PinOff } from 'lucide-react';
+import { computeLiquidBulgePath, usePresence, useSlidingHighlight } from '../theme/motionHooks';
 import type { Card, CardId, LayoutItem, WebTileRuntimeState } from '../types/model';
 import { safeImageSrc } from '../security/url';
 import './base.css';
+import './iconMotion.css';
 
 export interface LeftRailProps {
   open: boolean;
@@ -52,7 +54,12 @@ export function LeftRail({
   onFocusCard,
   onTogglePin,
 }: LeftRailProps) {
-  const { pinnedEntries, regularEntries } = useMemo(() => {
+  const { mounted, phase } = usePresence(open, 190);
+  const [pinnedOpen, setPinnedOpen] = useState(true);
+  const [regularOpen, setRegularOpen] = useState(true);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const { pinnedEntries, regularEntries, focusedInCollapsedSection } = useMemo(() => {
     const pinnedSet = new Set(pinnedCardIds);
     const orderedLayout = [...layout].sort((a, b) =>
       a.y !== b.y ? a.y - b.y : a.x - b.x,
@@ -79,12 +86,42 @@ export function LeftRail({
       }
     }
 
-    return { pinnedEntries: pinned, regularEntries: regular };
-  }, [layout, cards, pinnedCardIds, runtimeStates]);
+    const focusedPinned = focusedCardId ? pinnedSet.has(focusedCardId) : false;
+    const collapsed =
+      (focusedPinned && !pinnedOpen) ||
+      (!focusedPinned && pinned.length > 0 && !regularOpen);
 
-  if (!open) return null;
+    return { pinnedEntries: pinned, regularEntries: regular, focusedInCollapsedSection: collapsed };
+  }, [layout, cards, pinnedCardIds, runtimeStates, focusedCardId, pinnedOpen, regularOpen]);
 
   const totalCount = pinnedEntries.length + regularEntries.length;
+
+  const highlight = useSlidingHighlight(scrollRef, '.sl-left-rail-row[data-focused="true"]', [
+    mounted,
+    focusedCardId,
+    pinnedOpen,
+    regularOpen,
+    pinnedEntries.length,
+    regularEntries.length,
+  ]);
+
+  if (!mounted) return null;
+
+  const showHighlight = highlight.visible && !focusedInCollapsedSection;
+  const railLength = Math.max(
+    highlight.y + highlight.height + 24,
+    scrollRef.current?.scrollHeight ?? 240,
+  );
+  const bulgePath = showHighlight
+    ? computeLiquidBulgePath({
+        length: railLength,
+        thickness: 8,
+        center: highlight.y + highlight.height / 2,
+        bulge: 5.5,
+        shoulder: 14,
+        orientation: 'vertical-left',
+      })
+    : '';
 
   const handleSelectCard = (cardId: CardId) => {
     onFocusCard(cardId);
@@ -160,13 +197,40 @@ export function LeftRail({
   };
 
   return (
-    <aside className="sl-left-rail" aria-label="Lista de tarjetas">
+    <aside
+      className="sl-left-rail sl-left-rail-animated"
+      data-phase={phase}
+      aria-label="Lista de tarjetas"
+    >
       <div className="sl-left-rail-header">
         <h2 className="sl-left-rail-title">Lista de tarjetas</h2>
         <span className="sl-left-rail-count sl-tabular">{totalCount}</span>
       </div>
 
-      <div className="sl-left-rail-scroll">
+      <div ref={scrollRef} className="sl-left-rail-scroll">
+        {showHighlight ? (
+          <>
+            <span
+              className="sl-left-rail-active-pill"
+              data-ready={highlight.ready ? 'true' : undefined}
+              aria-hidden="true"
+              style={{
+                height: `${highlight.height}px`,
+                transform: `translate3d(0, ${highlight.y}px, 0)`,
+              }}
+            />
+            <svg
+              className="sl-left-rail-bulge sl-liquid-bulge-svg"
+              aria-hidden="true"
+              viewBox={`0 0 8 ${railLength}`}
+              preserveAspectRatio="none"
+              style={{ height: `${railLength}px` }}
+            >
+              <path className="sl-left-rail-bulge-path" d={bulgePath} />
+            </svg>
+          </>
+        ) : null}
+
         {totalCount === 0 ? (
           <p className="sl-left-rail-empty">
             No hay tarjetas en este espacio todavía.
@@ -175,8 +239,21 @@ export function LeftRail({
           <>
             {pinnedEntries.length > 0 ? (
               <div className="sl-left-rail-section" role="group" aria-label="Fijadas">
-                <p className="sl-left-rail-section-label">Fijadas</p>
-                {pinnedEntries.map(renderEntry)}
+                <button
+                  type="button"
+                  className="sl-left-rail-section-toggle"
+                  aria-expanded={pinnedOpen}
+                  onClick={() => setPinnedOpen((v) => !v)}
+                >
+                  <ChevronDown size={13} className="sl-left-rail-chevron" aria-hidden="true" />
+                  <span className="sl-left-rail-section-label">Fijadas</span>
+                  <span className="sl-left-rail-section-count sl-tabular">{pinnedEntries.length}</span>
+                </button>
+                <div className="sl-left-rail-fold" data-open={pinnedOpen ? 'true' : 'false'}>
+                  <div className="sl-left-rail-fold-inner" aria-hidden={!pinnedOpen}>
+                    {pinnedEntries.map(renderEntry)}
+                  </div>
+                </div>
               </div>
             ) : null}
 
@@ -187,9 +264,26 @@ export function LeftRail({
                 aria-label="Tarjetas"
               >
                 {pinnedEntries.length > 0 ? (
-                  <p className="sl-left-rail-section-label">En este espacio</p>
-                ) : null}
-                {regularEntries.map(renderEntry)}
+                  <>
+                    <button
+                      type="button"
+                      className="sl-left-rail-section-toggle"
+                      aria-expanded={regularOpen}
+                      onClick={() => setRegularOpen((v) => !v)}
+                    >
+                      <ChevronDown size={13} className="sl-left-rail-chevron" aria-hidden="true" />
+                      <span className="sl-left-rail-section-label">En este espacio</span>
+                      <span className="sl-left-rail-section-count sl-tabular">{regularEntries.length}</span>
+                    </button>
+                    <div className="sl-left-rail-fold" data-open={regularOpen ? 'true' : 'false'}>
+                      <div className="sl-left-rail-fold-inner" aria-hidden={!regularOpen}>
+                        {regularEntries.map(renderEntry)}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  regularEntries.map(renderEntry)
+                )}
               </div>
             ) : null}
           </>

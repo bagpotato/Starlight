@@ -1,4 +1,4 @@
-/* Title-bar music controller: same pill language as the space switcher. */
+/* Title-bar music controller: spring notch entrance, fluid equalizer, bouncy icon swaps. */
 
 .sl-tmc {
   display: inline-flex;
@@ -10,17 +10,30 @@
   background: var(--sl-canvas-subtle);
   border: 1px solid var(--sl-border);
   min-width: 0;
-  animation: sl-tmc-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 180ms ease,
+    transform 280ms var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1)),
+    border-color 180ms ease;
+  animation: sl-tmc-in 260ms var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1)) both;
+}
+
+@starting-style {
+  .sl-tmc {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.88);
+  }
 }
 
 @keyframes sl-tmc-in {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: translate3d(0, -4px, 0) scale(0.88);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -40,10 +53,33 @@
   font-size: var(--sl-text-xs);
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 160ms ease;
 }
 
 .sl-tmc-info:hover {
   background: var(--sl-accent-soft);
+}
+
+.sl-tmc-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sl-tmc-source-cycled {
+  animation: sl-tmc-cycle-in 220ms var(--sl-spring-snappy, cubic-bezier(0.22, 1.18, 0.36, 1)) both;
+}
+
+@keyframes sl-tmc-cycle-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .sl-tmc-favicon {
@@ -60,7 +96,7 @@
   white-space: nowrap;
 }
 
-/* Equalizer: three bars that bounce (scaleY) while playing. */
+/* Equalizer: three fluid bars that bounce while playing. */
 .sl-tmc-eq {
   display: inline-flex;
   align-items: flex-end;
@@ -73,31 +109,38 @@
 .sl-tmc-eq span {
   flex: 1;
   height: 100%;
-  border-radius: 1px;
+  border-radius: 1.5px;
   background: var(--sl-accent);
   transform: scaleY(0.3);
   transform-origin: bottom;
+  transition: transform 180ms ease;
 }
 
 .sl-tmc[data-playing='true'] .sl-tmc-eq span {
-  animation: sl-tmc-eq 900ms ease-in-out infinite;
+  animation: sl-tmc-eq 920ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 .sl-tmc[data-playing='true'] .sl-tmc-eq span:nth-child(2) {
-  animation-delay: -300ms;
+  animation-delay: -290ms;
 }
 
 .sl-tmc[data-playing='true'] .sl-tmc-eq span:nth-child(3) {
-  animation-delay: -600ms;
+  animation-delay: -580ms;
 }
 
 @keyframes sl-tmc-eq {
   0%,
   100% {
-    transform: scaleY(0.3);
+    transform: scaleY(0.28);
   }
-  50% {
+  35% {
     transform: scaleY(1);
+  }
+  65% {
+    transform: scaleY(0.55);
+  }
+  82% {
+    transform: scaleY(0.84);
   }
 }
 
@@ -124,11 +167,32 @@
 }
 
 .sl-tmc-btn svg {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1));
 }
 
 .sl-tmc-btn:active svg {
-  transform: scale(0.86);
+  transform: scale(0.84);
+}
+
+.sl-tmc-cycle-btn:hover svg {
+  transform: rotate(90deg);
+}
+
+.sl-tmc-icon-swap {
+  display: inline-grid;
+  place-items: center;
+  animation: sl-tmc-icon-pop 220ms var(--sl-spring-bouncy, cubic-bezier(0.34, 1.42, 0.64, 1)) both;
+}
+
+@keyframes sl-tmc-icon-pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.72) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .sl-tmc-info:focus-visible,
@@ -148,21 +212,60 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sl-tmc,
+  .sl-tmc-source-cycled,
+  .sl-tmc-icon-swap,
   .sl-tmc-eq span,
   .sl-tmc[data-playing='true'] .sl-tmc-eq span {
     animation: none;
   }
-  .sl-tmc-btn svg {
+  .sl-tmc {
+    transform: none;
+    transition: opacity 120ms ease, border-color 150ms ease;
+  }
+  @starting-style {
+    .sl-tmc {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .sl-tmc[data-playing='true'] .sl-tmc-eq span {
+    transform: scaleY(0.7);
+  }
+  .sl-tmc-btn svg,
+  .sl-tmc-cycle-btn:hover svg,
+  .sl-tmc-btn:active svg {
+    transform: none;
     transition: none;
   }
 }
 
 :root[data-reduce-motion='true'] .sl-tmc,
+:root[data-reduce-motion='true'] .sl-tmc-source-cycled,
+:root[data-reduce-motion='true'] .sl-tmc-icon-swap,
 :root[data-reduce-motion='true'] .sl-tmc-eq span,
 :root[data-reduce-motion='true'] .sl-tmc[data-playing='true'] .sl-tmc-eq span {
   animation: none;
 }
 
-:root[data-reduce-motion='true'] .sl-tmc-btn svg {
+:root[data-reduce-motion='true'] .sl-tmc {
+  transform: none;
+  transition: opacity 120ms ease, border-color 150ms ease;
+}
+
+@starting-style {
+  :root[data-reduce-motion='true'] .sl-tmc {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .sl-tmc[data-playing='true'] .sl-tmc-eq span {
+  transform: scaleY(0.7);
+}
+
+:root[data-reduce-motion='true'] .sl-tmc-btn svg,
+:root[data-reduce-motion='true'] .sl-tmc-cycle-btn:hover svg,
+:root[data-reduce-motion='true'] .sl-tmc-btn:active svg {
+  transform: none;
   transition: none;
 }

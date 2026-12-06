@@ -1,3 +1,5 @@
+@import './motionPrimitives.css';
+
 @layer base, theme, user;
 
 @layer theme {
@@ -55,6 +57,12 @@
     --sl-cell-size: 88px;
     --sl-header-height: 40px;
 
+    /* Edit grid defaults */
+    --sl-grid-dot-size: 6px;
+    --sl-grid-opacity: 0.78;
+    --sl-grid-color: rgba(62, 84, 128, 0.36);
+    --sl-grid-color-active: rgba(47, 102, 245, 0.60);
+
     /* Motion */
     --sl-motion-fast: 140ms;
     --sl-motion-normal: 220ms;
@@ -70,6 +78,8 @@
     --sl-card-hover: #1b2540;
     --sl-cell: #1f2a45;
     --sl-cell-active: #2a3a60;
+    --sl-grid-color: rgba(160, 184, 235, 0.38);
+    --sl-grid-color-active: rgba(160, 184, 235, 0.72);
     --sl-ink: #e6ecf8;
     --sl-ink-soft: #8e99b3;
     --sl-accent: #5b8cff;
@@ -156,18 +166,15 @@
   @keyframes sl-constellation-wave {
     0% {
       opacity: 0;
-      transform: scale(0.86);
-      background-color: var(--sl-cell);
+      transform: scale(0.65);
     }
     45% {
       opacity: 1;
-      transform: scale(1.03);
-      background-color: var(--sl-cell-active);
+      transform: scale(1.08);
     }
     100% {
-      opacity: 0.88;
+      opacity: var(--sl-grid-opacity, 0.78);
       transform: scale(1);
-      background-color: var(--sl-cell);
     }
   }
 
@@ -192,40 +199,121 @@
   }
 
   .sl-constellation-cell {
-    border-radius: var(--sl-radius-cell);
-    background-color: var(--sl-cell);
-    opacity: 0.88;
+    position: relative;
+    opacity: var(--sl-grid-opacity, 0.78);
     animation: sl-constellation-wave 460ms var(--sl-motion-ease) both;
     animation-delay: var(--sl-wave-delay, 0ms);
     will-change: transform, opacity;
   }
 
-  /* Reduced motion: both OS preference and user setting */
+  /* Default & 'dots': centered small circular dot */
+  .sl-constellation-cell::before,
+  :where(:root[data-edit-grid-style='dots']) .sl-constellation-cell::before,
+  [data-grid-style='dots'] .sl-constellation-cell::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--sl-grid-dot-size, 6px);
+    height: var(--sl-grid-dot-size, 6px);
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background-color: var(--sl-grid-color, rgba(62, 84, 128, 0.36));
+  }
+
+  .sl-constellation-cell::after,
+  :where(:root[data-edit-grid-style='dots']) .sl-constellation-cell::after,
+  [data-grid-style='dots'] .sl-constellation-cell::after {
+    content: none;
+  }
+
+  /* 'cross': centered crisp + crosshairs */
+  :where(:root[data-edit-grid-style='cross']) .sl-constellation-cell::before,
+  [data-grid-style='cross'] .sl-constellation-cell::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--sl-grid-dot-size, 6px) * 2);
+    height: clamp(1px, calc(var(--sl-grid-dot-size, 6px) * 0.2), 3px);
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background-color: var(--sl-grid-color, rgba(62, 84, 128, 0.36));
+  }
+
+  :where(:root[data-edit-grid-style='cross']) .sl-constellation-cell::after,
+  [data-grid-style='cross'] .sl-constellation-cell::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(1px, calc(var(--sl-grid-dot-size, 6px) * 0.2), 3px);
+    height: calc(var(--sl-grid-dot-size, 6px) * 2);
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background-color: var(--sl-grid-color, rgba(62, 84, 128, 0.36));
+  }
+
+  /* 'squares': classic full-cell rounded squares */
+  :where(:root[data-edit-grid-style='squares']) .sl-constellation-cell,
+  [data-grid-style='squares'] .sl-constellation-cell {
+    border-radius: var(--sl-radius-cell);
+    background-color: var(--sl-grid-color, var(--sl-cell));
+  }
+
+  :where(:root[data-edit-grid-style='squares']) .sl-constellation-cell::before,
+  :where(:root[data-edit-grid-style='squares']) .sl-constellation-cell::after,
+  [data-grid-style='squares'] .sl-constellation-cell::before,
+  [data-grid-style='squares'] .sl-constellation-cell::after {
+    content: none;
+  }
+
+  /* 'lines': subtle grid intersection hairlines */
+  :where(:root[data-edit-grid-style='lines']) .sl-constellation-cell::before,
+  [data-grid-style='lines'] .sl-constellation-cell::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100%;
+    height: clamp(1px, calc(var(--sl-grid-dot-size, 6px) * 0.14), 2px);
+    transform: translate(-50%, -50%);
+    background-color: var(--sl-grid-color, rgba(62, 84, 128, 0.36));
+  }
+
+  :where(:root[data-edit-grid-style='lines']) .sl-constellation-cell::after,
+  [data-grid-style='lines'] .sl-constellation-cell::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(1px, calc(var(--sl-grid-dot-size, 6px) * 0.14), 2px);
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background-color: var(--sl-grid-color, rgba(62, 84, 128, 0.36));
+  }
+
+  /* Edit grid wave disabled */
+  :root[data-edit-grid-wave='false'] .sl-constellation-cell,
+  [data-grid-wave='false'] .sl-constellation-cell {
+    animation: none !important;
+    opacity: var(--sl-grid-opacity, 0.78);
+    transform: none;
+  }
+
+  /* Reduced motion: both OS preference and user setting (per-rule, never global 0.01ms) */
   @media (prefers-reduced-motion: reduce) {
     .sl-constellation-cell {
       animation: none !important;
-      opacity: 0.88;
+      opacity: var(--sl-grid-opacity, 0.78);
       transform: none;
-    }
-    *,
-    *::before,
-    *::after {
-      transition-duration: 0.01ms !important;
-      animation-duration: 0.01ms !important;
     }
   }
 
   :root[data-reduce-motion='true'] .sl-constellation-cell {
     animation: none !important;
-    opacity: 0.88;
+    opacity: var(--sl-grid-opacity, 0.78);
     transform: none;
-  }
-
-  :root[data-reduce-motion='true'] *,
-  :root[data-reduce-motion='true'] *::before,
-  :root[data-reduce-motion='true'] *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
 
   /* Visually hidden aria-live region */

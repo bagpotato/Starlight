@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Repeat2, Volume2, VolumeX } from 'lucide-react';
 import { ipc } from '../ipc';
 import type { Card, CardId, WebTileRuntimeState } from '../types/model';
@@ -21,6 +21,8 @@ export interface TitleMediaControlProps {
 export function TitleMediaControl({ webTiles, cards, onToggleMute, onShowCard }: TitleMediaControlProps) {
   const [lastId, setLastId] = useState<CardId | null>(null);
   const [selectedId, setSelectedId] = useState<CardId | null>(null);
+  const [cycleTick, setCycleTick] = useState(0);
+  const prevIdRef = useRef<CardId | null>(null);
 
   // Remember the most recent page that played so a paused one stays controllable.
   const playingIds = useMemo(
@@ -35,6 +37,15 @@ export function TitleMediaControl({ webTiles, cards, onToggleMute, onShowCard }:
 
   const sources = useMemo(() => listMediaSources(webTiles, cards, lastId), [webTiles, cards, lastId]);
   const current = pickMediaSource(sources, selectedId ?? lastId);
+
+  useEffect(() => {
+    const id = current?.id ?? null;
+    if (prevIdRef.current && id && prevIdRef.current !== id) {
+      setCycleTick((n) => n + 1);
+    }
+    prevIdRef.current = id;
+  }, [current?.id]);
+
   if (!current) return null;
 
   const playPause = () => {
@@ -61,18 +72,22 @@ export function TitleMediaControl({ webTiles, cards, onToggleMute, onShowCard }:
           <span />
           <span />
         </span>
-        {current.favicon ? <img className="sl-tmc-favicon" src={current.favicon} alt="" /> : null}
-        <span className="sl-tmc-title">{current.title}</span>
+        <span key={cycleTick > 0 ? `src-${cycleTick}` : 'src-0'} className={cycleTick > 0 ? 'sl-tmc-source sl-tmc-source-cycled' : 'sl-tmc-source'}>
+          {current.favicon ? <img className="sl-tmc-favicon" src={current.favicon} alt="" /> : null}
+          <span className="sl-tmc-title">{current.title}</span>
+        </span>
       </button>
 
       <button
         type="button"
-        className="sl-tmc-btn"
+        className="sl-tmc-btn sl-tmc-play-btn"
         aria-label={current.playing ? 'Pausar' : 'Reproducir'}
         title={current.playing ? 'Pausar' : 'Reproducir'}
         onClick={playPause}
       >
-        {current.playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+        <span key={current.playing ? 'pause' : 'play'} className="sl-tmc-icon-swap">
+          {current.playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+        </span>
       </button>
 
       <button
@@ -89,10 +104,13 @@ export function TitleMediaControl({ webTiles, cards, onToggleMute, onShowCard }:
       {sources.length > 1 ? (
         <button
           type="button"
-          className="sl-tmc-btn"
+          className="sl-tmc-btn sl-tmc-cycle-btn"
           aria-label={`Cambiar de fuente (${sources.length})`}
           title={`Cambiar de fuente (${sources.length})`}
-          onClick={() => setSelectedId(nextMediaSource(sources, current.id)?.id ?? null)}
+          onClick={() => {
+            setSelectedId(nextMediaSource(sources, current.id)?.id ?? null);
+            setCycleTick((n) => n + 1);
+          }}
         >
           <Repeat2 size={14} aria-hidden="true" />
         </button>
