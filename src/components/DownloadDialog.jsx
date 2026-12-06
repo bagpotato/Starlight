@@ -1,37 +1,28 @@
 import { useEffect, useId, useRef } from 'react';
-import { Download, ExternalLink, HardDriveDownload, Package, ShieldCheck, X } from 'lucide-react';
+import { Download, ExternalLink, HardDriveDownload, Package, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import './DownloadDialog.css';
 
-const RELEASE_TAG_URL = 'https://github.com/bagpotato/Starlight/releases/tag/v0.1.0';
-const RELEASE_BASE = 'https://github.com/bagpotato/Starlight/releases/download/v0.1.0';
+const RELEASE_TAG_URL = 'https://github.com/bagpotato/Starlight/releases/tag/v2.0.0';
+const RELEASE_BASE = 'https://github.com/bagpotato/Starlight/releases/download/v2.0.0';
 
 const DOWNLOAD_OPTIONS = [
   {
-    id: 'msi',
-    title: 'Instalador Windows MSI (x64)',
-    badge: 'Recomendado',
-    file: 'Starlight-0.1.0-x64.msi',
-    detail: '5,1 MiB · Instalación por usuario sin administrador',
-    href: `${RELEASE_BASE}/Starlight-0.1.0-x64.msi`,
-    icon: ShieldCheck,
-  },
-  {
     id: 'exe',
-    title: 'Instalador clásico (.exe)',
-    badge: null,
-    file: 'Starlight-0.1.0-setup.exe',
-    detail: '4,8 MiB · Asistente en %LOCALAPPDATA%\\Programs\\Starlight',
-    href: `${RELEASE_BASE}/Starlight-0.1.0-setup.exe`,
+    title: 'Windows Installer (.exe)',
+    badge: 'Recommended',
+    file: 'Starlight-2.0.0-setup.exe',
+    detail: '10.6 MB · Per-user install, no admin required (Liquid Glass + Canvas 2D gardens)',
+    href: `${RELEASE_BASE}/Starlight-2.0.0-setup.exe`,
     icon: HardDriveDownload,
   },
   {
     id: 'zip',
-    title: 'Paquete portátil (.zip)',
+    title: 'Portable Package (.zip)',
     badge: null,
-    file: 'starlight-0.1.0.zip',
-    detail: '5,3 MiB · Ejecutable, UI y 9 widgets integrados',
-    href: `${RELEASE_BASE}/starlight-0.1.0.zip`,
+    file: 'starlight-2.0.0.zip',
+    detail: '5.3 MB · Executable, v2.0.0 UI & 8 built-in widgets',
+    href: `${RELEASE_BASE}/starlight-2.0.0.zip`,
     icon: Package,
   },
 ];
@@ -91,16 +82,16 @@ export function DownloadDialog({ open, onClose }) {
             <BrandMark size={30} />
             <div>
               <h2 id={titleId} className="sl-dialog-title">
-                Descargar Starlight v0.1.0
+                Download Starlight v2.0.0
               </h2>
-              <p className="sl-dialog-sub">Windows 10 22H2 y Windows 11 (x64 · WebView2)</p>
+              <p className="sl-dialog-sub">Windows 10 22H2 &amp; Windows 11 (x64 · WebView2)</p>
             </div>
           </div>
 
           <button
             type="button"
             className="sl-dialog-close"
-            aria-label="Cerrar diálogo de descarga"
+            aria-label="Close download dialog"
             onClick={() => dialogRef.current?.close()}
           >
             <X size={18} aria-hidden="true" />
@@ -136,9 +127,9 @@ export function DownloadDialog({ open, onClose }) {
         </div>
 
         <p className="sl-dialog-note">
-          Se instala en tu carpeta de usuario sin permisos de administrador y usa el runtime WebView2
-          que ya incluye Windows. Al ser la versión inicial sin firma de pago, SmartScreen puede pedirte
-          confirmación al ejecutarlo por primera vez.
+          Installs into your user folder without administrator privileges and uses the WebView2
+          runtime already built into Windows. Because this release is not yet EV code-signed,
+          SmartScreen may ask for confirmation on first launch.
         </p>
 
         <div className="sl-dialog-foot">
@@ -149,16 +140,16 @@ export function DownloadDialog({ open, onClose }) {
             rel="noopener noreferrer"
           >
             <ExternalLink size={15} aria-hidden="true" />
-            <span>Ver en GitHub</span>
+            <span>View on GitHub</span>
           </a>
 
           <a
             className="btn btn--primary"
-            href={`${RELEASE_BASE}/Starlight-0.1.0-x64.msi`}
-            download="Starlight-0.1.0-x64.msi"
+            href={`${RELEASE_BASE}/Starlight-2.0.0-setup.exe`}
+            download="Starlight-2.0.0-setup.exe"
           >
             <Download size={16} aria-hidden="true" />
-            <span>Descargar MSI</span>
+            <span>Download v2.0.0</span>
           </a>
         </div>
       </div>

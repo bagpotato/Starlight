@@ -1,36 +1,50 @@
 import { memo } from 'react';
 import { Download } from 'lucide-react';
+import { GardenBackground } from './GardenBackground';
+import { GardenBar } from './GardenBar';
 import { HeroTitle } from './HeroTitle';
 
 const MemoTitle = memo(HeroTitle);
 
-export function Hero({ onOpenDownload }) {
+export function Hero({ onOpenDownload, gardenId, gardenPaused, onNextGarden, onToggleGardenPaused }) {
   return (
     <section className="hero" aria-labelledby="hero-heading">
-      <div className="hero-cells" aria-hidden="true" />
-      <div className="hero-cells hero-cells--lit" aria-hidden="true" />
+      <GardenBackground gardenId={gardenId} paused={gardenPaused} />
 
       <div className="wrap hero-inner">
-        <div id="hero-heading">
-          <MemoTitle />
+        <div>
+          <div className="hero-top-row">
+            <span className="eyebrow-pill" style={{ marginBottom: 0 }}>
+              Starlight 2.0 · Liquid Glass
+            </span>
+            <GardenBar
+              gardenId={gardenId}
+              paused={gardenPaused}
+              onNextGarden={onNextGarden}
+              onTogglePaused={onToggleGardenPaused}
+            />
+          </div>
+
+          <div id="hero-heading">
+            <MemoTitle />
+          </div>
         </div>
 
         <div className="hero-foot">
           <p className="hero-lead">
-            Un navegador para Windows sin barra de pestañas. Tus webs y widgets viven como
-            tarjetas en una cuadrícula: las arrastras, las estiras y encajan solas, con la página
-            viva dentro.
+            A spatial desktop browser for Windows, reimagined in Liquid Glass. Your websites and
+            widgets live over real-time botanical gardens that dye the entire browser to match.
           </p>
 
           <div className="hero-actions">
             <button type="button" className="btn btn--primary" onClick={onOpenDownload}>
               <Download size={18} aria-hidden="true" />
-              Descargar para Windows
+              Download v2.0.0
             </button>
             <a className="btn btn--quiet" href="/demo.html">
-              Probar la cuadrícula
+              Try the grid
             </a>
-            <p className="hero-req">Windows 10 22H2 y Windows 11, 64 bits. Gratis.</p>
+            <p className="hero-req">Windows 10 22H2 &amp; Windows 11, 64-bit · 10.6 MB native Rust.</p>
           </div>
         </div>
       </div>

@@ -1,25 +1,26 @@
-import { Download } from 'lucide-react';
+import { Download, ExternalLink } from 'lucide-react';
+import { TYPE_GARDEN_URL } from '../garden/starVids';
 import { BrandMark } from './BrandMark';
 
 const STEPS = [
   {
-    title: 'Entra en modo edición',
-    text: 'Aparecen las celdas de la cuadrícula bajo tus tarjetas. Nada se mueve hasta que tú lo muevas.',
-    keys: ['Editar'],
+    title: 'Enter edit mode',
+    text: 'Grid cells appear beneath your cards. Nothing moves until you decide to move it.',
+    keys: ['Edit'],
   },
   {
-    title: 'Arrastra por el asa ⠿',
-    text: 'La tarjeta se desplaza con la página viva dentro, sin capturas. Las vecinas se apartan para dejarle sitio.',
-    keys: ['Espacio', '← ↑ → ↓'],
+    title: 'Drag by the handle ⠿',
+    text: 'The card slides with the live page inside—no static snapshots. Neighboring cards make room automatically.',
+    keys: ['Space', '← ↑ → ↓'],
   },
   {
-    title: 'Estira desde la esquina',
-    text: 'El tamaño salta de celda en celda, así que todo queda alineado sin que tengas que apuntar.',
-    keys: ['Mayús', '← ↑ → ↓'],
+    title: 'Stretch from the corner',
+    text: 'Sizing snaps cleanly cell by cell, keeping every card aligned without pixel-hunting.',
+    keys: ['Shift', '← ↑ → ↓'],
   },
   {
-    title: 'Sal y sigue navegando',
-    text: 'La distribución se guarda en el espacio actual. Al volver mañana, cada tarjeta está donde la dejaste.',
+    title: 'Exit and keep browsing',
+    text: 'Your layout saves to the current space. Come back tomorrow and every card is right where you left it.',
     keys: ['Esc'],
   },
 ];
@@ -28,10 +29,10 @@ export function Steps() {
   return (
     <section id="como-funciona" className="section">
       <div className="wrap">
-        <h1 className="h2">Ordenar la web es arrastrar tarjetas.</h1>
+        <h1 className="h2">Organizing the web is dragging cards.</h1>
         <p className="lead">
-          En lugar de una fila de pestañas que no para de crecer, cada página ocupa un hueco de la
-          cuadrícula. Reorganizarlas lleva cuatro gestos, con ratón o solo con teclado.
+          Instead of an endless row of shrinking tabs, every website owns a slot in the grid.
+          Rearranging them takes four gestures, with a mouse or purely by keyboard.
         </p>
 
         <ol className="steps">
@@ -53,32 +54,32 @@ export function Steps() {
 }
 
 const WIDGETS = [
-  { name: 'Tiempo', does: 'Temperatura actual y previsión por horas.', asks: 'Internet (Open-Meteo). Ubicación, solo si la das.' },
-  { name: 'Música', does: 'Pausa o silencia cualquier tarjeta que esté sonando, sin cambiar de espacio.', asks: 'Ver qué tarjetas reproducen audio.' },
-  { name: 'Monitor', does: 'Memoria en uso, tarjetas activas y cuáles están en reposo.', asks: 'Nada. Funciona solo en tu equipo.' },
-  { name: 'Descargas', does: 'Progreso en vivo y acceso directo a lo último que bajaste.', asks: 'Tu lista de descargas.' },
-  { name: 'Marcadores', does: 'Tus carpetas de marcadores, listas para abrir como tarjeta.', asks: 'Almacenamiento local.' },
-  { name: 'Calendario', does: 'Vista mensual y recordatorios guardados en tu equipo.', asks: 'Nada. Sin cuentas externas.' },
-  { name: 'RSS', does: 'Tus blogs y medios en orden cronológico, sin algoritmo.', asks: 'Internet, solo a las fuentes que añadas.' },
-  { name: 'Portapapeles', does: 'Fragmentos y enlaces que decides guardar.', asks: 'Almacenamiento local.' },
-  { name: 'Buscador', does: 'Una caja de búsqueda que abre los resultados como tarjeta nueva.', asks: 'Abrir direcciones.' },
+  { name: 'System Monitor', does: 'Live CPU %, logical core count, and physical RAM usage on Windows.', asks: 'system (Win32 metrics).' },
+  { name: 'Weather', does: 'Current temperature and 3-day forecast with smart caching.', asks: 'Network (Open-Meteo) & optional location.' },
+  { name: 'Music', does: 'Pause or mute any card playing audio without switching spaces.', asks: 'audio (tab playback control).' },
+  { name: 'Downloads', does: 'Live progress and one-click access to your latest files.', asks: 'downloads.' },
+  { name: 'Bookmarks', does: 'Your bookmark folders ready to open directly as cards.', asks: 'storage.' },
+  { name: 'Calendar', does: 'Monthly overview and reminders saved strictly on your PC.', asks: 'storage.' },
+  { name: 'Clipboard', does: 'Pinned snippets and frequent links with explicit user consent.', asks: 'storage.' },
+  { name: 'Search Bar', does: 'A compact search box that opens results directly as a new card.', asks: 'Open http(s) addresses.' },
+  { name: 'Tasks, Notes & Clock', does: 'Three instant native modules built into every space from day one.', asks: 'Included in the UI.' },
 ];
 
 export function Widgets() {
   return (
     <section id="widgets" className="section section--cells">
       <div className="wrap">
-        <h1 className="h2">Nueve widgets de serie, cada uno con permisos a la vista.</h1>
+        <h1 className="h2">Real widgets built in — zero filler, transparent permissions.</h1>
         <p className="lead">
-          Los widgets ocupan la cuadrícula igual que una página. Cada uno corre aislado y solo
-          accede a lo que pide aquí. Con el SDK puedes crear los tuyos e instalar los de otros.
+          Eight sandboxed packages (<code>.slw</code>) plus Tasks, Notes, and Clock built straight
+          into the grid. Each widget runs isolated and only accesses what is listed here.
         </p>
 
-        <div className="catalog" role="table" aria-label="Widgets incluidos">
+        <div className="catalog" role="table" aria-label="Included widgets">
           <div className="catalog-row catalog-row--head" role="row">
             <span role="columnheader">Widget</span>
-            <span role="columnheader">Qué hace</span>
-            <span role="columnheader">Qué necesita</span>
+            <span role="columnheader">What it does</span>
+            <span role="columnheader">Permissions</span>
           </div>
           {WIDGETS.map((w) => (
             <div key={w.name} className="catalog-row" role="row">
@@ -99,32 +100,32 @@ export function Widgets() {
 
 const INSIDE = [
   {
-    term: 'Motor',
-    text: 'Usa el WebView2 de Edge que ya trae Windows, y Windows lo mantiene al día. Por eso el instalador ronda los 10 MB.',
+    term: 'Liquid Glass & optical refraction',
+    text: 'Translucent surfaces with specular highlights, fluid pill edges, and an empty-space optical glass card with zero blur().',
   },
   {
-    term: 'Esquinas redondeadas de verdad',
-    text: 'Cada página se recorta en la GPU con DirectComposition, también mientras la arrastras o la estiras.',
+    term: 'Procedural Canvas 2D gardens',
+    text: 'Eleven floral scenes with stems, butterflies, and stars inspired by Type Garden that dye the entire browser palette while keeping the installer at 10.6 MB.',
   },
   {
-    term: 'Tus datos',
-    text: 'Historial, marcadores y sesiones se guardan en una base de datos local. No hay cuentas obligatorias ni telemetría.',
+    term: 'Real Win32 telemetry in System Monitor',
+    text: 'The System Monitor widget reads GetSystemTimes and GlobalMemoryStatusEx through Rust’s system permission—never fabricated demo numbers.',
   },
   {
-    term: 'Anuncios y rastreadores',
-    text: 'Bloqueador integrado con las listas EasyList y EasyPrivacy, sin instalar nada más.',
+    term: 'WebView2 + DirectComposition engine',
+    text: 'Uses the WebView2 runtime already built into Windows and clips every web card on GPU with hardware rounded corners at 60 fps.',
   },
   {
-    term: 'Espacios privados',
-    text: 'Un perfil InPrivate aislado: sin historial, sin caché y sin extensiones. Al cerrarlo se borra entero.',
+    term: 'Your data & isolated private spaces',
+    text: 'History, bookmarks, and sessions stay local in SQLite (sl-core), alongside InPrivate spaces wiped clean the moment they close.',
   },
   {
-    term: 'Actualizaciones',
-    text: 'Firmadas y verificadas antes de instalarse. Si una versión no arranca, Starlight vuelve sola a la anterior.',
+    term: 'Ad blocker, trackers & safe import',
+    text: 'In-memory EasyList and EasyPrivacy filtering plus read-only bookmark and history import from Chrome, Edge, and Firefox.',
   },
   {
-    term: 'Cambiar de navegador',
-    text: 'Importa marcadores e historial de Chrome, Edge y Firefox. Las contraseñas, cookies y tarjetas no se tocan.',
+    term: 'Ed25519 signed updates',
+    text: 'Verified with Ed25519 signatures and SHA-256 checksums before installation, with automatic rollback if a release fails to launch.',
   },
 ];
 
@@ -133,10 +134,10 @@ export function Inside() {
     <section id="por-dentro" className="section">
       <div className="wrap inside">
         <div className="inside-head">
-          <h1 className="h2">Por dentro, hecho para Windows.</h1>
+          <h1 className="h2">Under the hood, built for Windows.</h1>
           <p className="lead">
-            Starlight está escrito en Rust sobre las APIs nativas de Windows 11: fondo Mica, Snap
-            Layouts y Narrador funcionan como en cualquier app del sistema.
+            Starlight is written in Rust over native Windows 11 APIs: Mica backdrop, Snap Layouts,
+            and Windows Narrator work like any first-party system app.
           </p>
         </div>
         <dl className="inside-list">
@@ -174,15 +175,15 @@ export function DownloadBand({ onOpenDownload }) {
         />
         <div>
           <h1 id="band-title" className="h2">
-            Monta tu primera cuadrícula hoy.
+            Build your first grid today.
           </h1>
           <p className="lead">
-            Se instala sin permisos de administrador y se desinstala desde Configuración, como
-            cualquier app.
+            Installs per-user without admin privileges and uninstalls cleanly from Windows Settings,
+            just like any native app.
           </p>
           <button type="button" className="btn btn--primary btn--large" onClick={onOpenDownload}>
             <Download size={20} aria-hidden="true" />
-            Descargar Starlight 0.1.0
+            Download Starlight 2.0
           </button>
         </div>
       </div>
@@ -198,8 +199,11 @@ export function Footer() {
           <BrandMark size={18} />
           Starlight
         </span>
-        <span>Un navegador para Windows donde la cuadrícula es el cielo.</span>
-        <a href="#top">Volver arriba</a>
+        <span>A spatial Windows browser in Liquid Glass &amp; living gardens.</span>
+        <a href={TYPE_GARDEN_URL} target="_blank" rel="noopener noreferrer">
+          Flowers inspired by Type Garden <ExternalLink size={12} style={{ verticalAlign: 'middle' }} aria-hidden="true" />
+        </a>
+        <a href="#top">Back to top</a>
       </div>
     </footer>
   );

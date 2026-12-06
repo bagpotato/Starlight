@@ -3,7 +3,7 @@ import { Layout } from '../components/Layout';
 import { Inside } from '../components/Sections';
 
 mount(
-  <Layout current="/por-dentro.html" next={{ href: '/descargar.html', label: 'Descargar Starlight' }}>
+  <Layout current="/por-dentro.html" next={{ href: '/descargar.html', label: 'Download Starlight' }}>
     <Inside />
   </Layout>,
 );

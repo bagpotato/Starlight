@@ -161,9 +161,10 @@ kbd {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--sl-canvas) 82%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-  border-bottom: 1px solid var(--sl-border);
+  background: var(--sl-glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom: 1px solid var(--sl-border-strong);
+  box-shadow: inset 0 -1px 0 var(--sl-specular);
 }
 
 .nav-inner {
@@ -220,41 +221,133 @@ kbd {
   --px: 50%;
   --py: 40%;
   --light: 0;
-  --cell-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88'%3E%3Crect x='4' y='4' width='80' height='80' rx='16'/%3E%3C/svg%3E");
   position: relative;
   isolation: isolate;
   overflow: hidden;
   min-height: min(calc(100svh - 64px), 940px);
   display: flex;
   align-items: stretch;
-  padding-block: clamp(32px, 6vh, 72px) clamp(32px, 5vh, 56px);
+  padding-block: clamp(28px, 5vh, 64px) clamp(28px, 4.5vh, 52px);
 }
 
-.hero-cells {
+.hero-garden-canvas {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: var(--sl-cell);
-  mask-image: var(--cell-mask), linear-gradient(to bottom, #000 30%, transparent 96%);
-  mask-size: 88px 88px, 100% 100%;
-  mask-repeat: repeat, no-repeat;
-  mask-position: center top, 0 0;
-  mask-composite: intersect;
-  opacity: 0.7;
-}
-
-.hero-cells--lit {
-  background: var(--sl-accent);
-  mask-image: var(--cell-mask), radial-gradient(circle 280px at var(--px) var(--py), #000, transparent 100%);
-  opacity: calc(var(--light) * 0.28);
-  transition: opacity 600ms var(--sl-ease);
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: -2;
+  pointer-events: none;
 }
 
 .hero-inner {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 48px;
+  gap: 32px;
+}
+
+.hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-glass-strong);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid var(--sl-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--sl-specular),
+    var(--sl-shadow-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--sl-ink);
+  width: fit-content;
+  margin-bottom: 14px;
+}
+
+.garden-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-glass-strong);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid var(--sl-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--sl-specular),
+    var(--sl-shadow-sm);
+  font-size: var(--fs-sm);
+}
+
+.garden-bar-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.garden-bar-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.garden-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.garden-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--sl-radius-pill);
+  border: 1px solid var(--sl-border-strong);
+  background: var(--sl-card);
+  color: var(--sl-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--sl-ease),
+    color 160ms var(--sl-ease);
+}
+
+.garden-bar-btn:hover {
+  border-color: var(--sl-accent);
+  color: var(--sl-accent);
+}
+
+.garden-bar-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--sl-border-strong);
+  background: var(--sl-card);
+  color: var(--sl-ink);
+  cursor: pointer;
+}
+
+.garden-bar-icon:hover {
+  border-color: var(--sl-accent);
+  color: var(--sl-accent);
 }
 
 .hero-title {
@@ -338,6 +431,14 @@ kbd {
   justify-content: space-between;
   align-items: end;
   gap: 32px 48px;
+  padding: clamp(22px, 3vw, 32px);
+  border-radius: 26px;
+  background: var(--sl-glass-strong);
+  backdrop-filter: blur(20px) saturate(1.55);
+  border: 1.5px solid var(--sl-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--sl-specular),
+    var(--sl-shadow-lg);
 }
 
 .hero-lead {
@@ -509,6 +610,118 @@ kbd {
   max-width: 36rem;
 }
 
+/* Botanical Garden Showcase on Inicio */
+.section--glass {
+  background: linear-gradient(180deg, transparent 0%, var(--sl-canvas-alt) 18%, var(--sl-canvas) 100%);
+}
+
+.garden-showcase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+  margin-bottom: 32px;
+}
+
+.garden-showcase-head .lead {
+  margin-bottom: 0;
+}
+
+.garden-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.garden-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 10px;
+  border-radius: 20px;
+  border: 1.5px solid var(--sl-border-strong);
+  background: var(--sl-glass-strong);
+  backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 var(--sl-specular),
+    var(--sl-shadow-sm);
+  cursor: pointer;
+  color: var(--sl-ink);
+  transition:
+    transform 200ms var(--sl-ease),
+    border-color 180ms var(--sl-ease),
+    box-shadow 200ms var(--sl-ease);
+}
+
+.garden-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sl-accent);
+  box-shadow: var(--sl-shadow-lg);
+}
+
+.garden-card[data-active='true'] {
+  border-color: var(--sl-accent);
+  box-shadow:
+    0 0 0 2px var(--sl-accent-soft),
+    var(--sl-shadow-lg);
+}
+
+.garden-card-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--sl-border);
+}
+
+.garden-card-thumb {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.garden-card-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.garden-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 6px 4px;
+}
+
+.garden-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.garden-card-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.garden-card-desc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sl-ink-soft);
+}
+
 /* Download band */
 .band {
   padding-bottom: clamp(72px, 10vw, 128px);
@@ -521,8 +734,12 @@ kbd {
   gap: 40px 56px;
   padding: clamp(32px, 5vw, 64px);
   border-radius: 28px;
-  background: var(--sl-card);
-  border: 1px solid var(--sl-border);
+  background: var(--sl-glass-strong);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1.5px solid var(--sl-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--sl-specular),
+    var(--sl-shadow-lg);
 }
 
 .band-inner .lead {
@@ -659,14 +876,49 @@ kbd {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes sl-entry-reveal {
+      from {
+        opacity: 0.25;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .garden-card,
+    .step,
+    .inside-item {
+      animation: sl-entry-reveal auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-foot,
+  .garden-bar,
+  .garden-card,
+  .band-inner {
+    border: 1px solid CanvasText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  .btn,
+  .garden-card,
+  .garden-bar-btn,
+  .next-title {
+    transition:
+      background-color 160ms linear,
+      border-color 160ms linear,
+      color 160ms linear;
   }
 }

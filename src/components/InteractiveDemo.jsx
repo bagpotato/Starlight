@@ -14,9 +14,15 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Pause,
   Pencil,
+  Play,
+  Search,
+  Sparkles,
 } from 'lucide-react';
 import { DEMO_SPACES } from '../data/starlightData';
+import { STAR_VIDS, getStarVidById } from '../garden/starVids';
+import { GardenBackground } from './GardenBackground';
 import {
   BEAD_LIFT,
   BEAD_R,
@@ -78,7 +84,55 @@ function DockSvgIcon({ icon }) {
   );
 }
 
+function DemoClockBody({ zone }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const hm = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const sec = now.toLocaleTimeString('en-US', { second: '2-digit' }).padStart(2, '0');
+  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  return (
+    <div className="sl-demo-clock">
+      <div className="sl-demo-clock-time tnum">
+        <span>{hm}</span>
+        <span className="sl-demo-clock-sec">:{sec}</span>
+      </div>
+      <div className="sl-demo-card-domain">{date} · {zone}</div>
+    </div>
+  );
+}
+
 function DemoCardBody({ card, accent, onToggleTask }) {
+  if (card.kind === 'clock') {
+    return <DemoClockBody zone={card.zone} />;
+  }
+
+  if (card.kind === 'notes') {
+    return (
+      <pre className="sl-demo-notes-pre">{card.text}</pre>
+    );
+  }
+
+  if (card.kind === 'empty-glass') {
+    return (
+      <div className="sl-demo-optical-stage">
+        <div className="sl-demo-optical-glass">
+          <div className="sl-demo-optical-pill">Optical Liquid Glass · 0 blur()</div>
+          <p className="sl-demo-optical-copy">
+            Clean refraction over living flowers and drifting fireflies.
+          </p>
+          <div className="sl-demo-optical-input" aria-hidden="true">
+            <Search size={14} />
+            <span>Type a URL or search…</span>
+            <span className="sl-demo-optical-btn">Open</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (card.kind === 'web') {
     return (
       <div className="sl-demo-web-body">
@@ -193,6 +247,7 @@ export function InteractiveDemo({ renderedScheme }) {
   const [focusedCardId, setFocusedCardId] = useState(null);
   const [spacesState, setSpacesState] = useState(DEMO_SPACES);
   const [draggingUi, setDraggingUi] = useState(false);
+  const [demoPaused, setDemoPaused] = useState(false);
 
   const dockRef = useRef(null);
   const barPathRef = useRef(null);
@@ -217,8 +272,19 @@ export function InteractiveDemo({ renderedScheme }) {
 
   const displayIndex = previewIndex ?? spaceIndex;
   const currentSpace = spacesState[displayIndex] ?? spacesState[0];
-  const spaceAccent =
-    renderedScheme === 'dark' ? currentSpace.accentDark : currentSpace.accent;
+  const activeGarden = getStarVidById(currentSpace.gardenId) ?? STAR_VIDS[0];
+  const spaceAccent = activeGarden.palette.accent;
+
+  const cycleSpaceGarden = () => {
+    setSpacesState((prev) =>
+      prev.map((space, idx) => {
+        if (idx !== displayIndex) return space;
+        const gIdx = STAR_VIDS.findIndex((g) => g.id === space.gardenId);
+        const nextG = STAR_VIDS[(gIdx + 1) % STAR_VIDS.length] ?? STAR_VIDS[0];
+        return { ...space, gardenId: nextG.id };
+      }),
+    );
+  };
 
   const isReducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -496,10 +562,10 @@ export function InteractiveDemo({ renderedScheme }) {
   return (
     <section id="demo" className="section">
       <div className="wrap">
-        <h1 className="h2">Pruébala aquí mismo.</h1>
+        <h1 className="h2">Try it right here.</h1>
         <p className="lead">
-          Pulsa «Editar» para ver las celdas, cambia el tamaño o el orden de las tarjetas, abre
-          una en modo foco o arrastra la gota de abajo para saltar entre espacios.
+          Click “Edit” to reveal grid cells, resize or reorder cards, open any card in Focus Mode,
+          or drag the droplet below to glide between spaces.
         </p>
 
         <div className="sl-demo-shell" style={{ '--sl-accent': spaceAccent }}>
@@ -522,11 +588,28 @@ export function InteractiveDemo({ renderedScheme }) {
             </div>
 
             <div className="sl-demo-bar-center" aria-hidden="true">
-              <span>Buscar o abrir tarjeta…</span>
+              <span>Search or open card…</span>
               <span>Ctrl+K</span>
             </div>
 
             <div className="sl-demo-bar-right">
+              <button
+                type="button"
+                className="sl-demo-tool-btn"
+                onClick={cycleSpaceGarden}
+                title="Switch floral background & color for this space"
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>{activeGarden.name}</span>
+              </button>
+              <button
+                type="button"
+                className="sl-demo-icon-btn"
+                aria-label={demoPaused ? 'Resume demo garden' : 'Pause demo garden'}
+                onClick={() => setDemoPaused((p) => !p)}
+              >
+                {demoPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+              </button>
               <button
                 type="button"
                 className="sl-demo-tool-btn"
@@ -535,7 +618,7 @@ export function InteractiveDemo({ renderedScheme }) {
                 onClick={() => setEditMode((v) => !v)}
               >
                 <Pencil size={14} aria-hidden="true" />
-                <span>{editMode ? 'Editando' : 'Editar'}</span>
+                <span>{editMode ? 'Editing' : 'Edit'}</span>
               </button>
             </div>
           </div>
@@ -547,6 +630,12 @@ export function InteractiveDemo({ renderedScheme }) {
             aria-labelledby={tabId(displayIndex)}
             data-edit={editMode ? 'true' : 'false'}
           >
+            <GardenBackground
+              gardenId={activeGarden.id}
+              paused={demoPaused}
+              className="sl-demo-garden-canvas"
+              interactive={false}
+            />
             <div className="sl-demo-constellation" aria-hidden="true">
               {Array.from({ length: 60 }, (_, idx) => {
                 const col = idx % 12;
@@ -563,14 +652,14 @@ export function InteractiveDemo({ renderedScheme }) {
             </div>
 
             {focusedCard ? (
-              <div className="sl-demo-focus" role="region" aria-label={`Modo foco: ${focusedCard.title}`}>
+              <div className="sl-demo-focus" role="region" aria-label={`Focus Mode: ${focusedCard.title}`}>
                 <div className="sl-demo-card-head">
                   <div className="sl-demo-card-title-wrap">
                     <span className="sl-demo-card-title">{focusedCard.title}</span>
                     {focusedCard.domain ? (
                       <span className="sl-demo-card-domain">· {focusedCard.domain}</span>
                     ) : null}
-                    <span className="sl-demo-mini-pill">Modo foco</span>
+                    <span className="sl-demo-mini-pill">Focus Mode</span>
                   </div>
                   <button
                     type="button"
@@ -578,7 +667,7 @@ export function InteractiveDemo({ renderedScheme }) {
                     onClick={() => setFocusedCardId(null)}
                   >
                     <Minimize2 size={14} aria-hidden="true" />
-                    <span>Salir (Esc)</span>
+                    <span>Exit (Esc)</span>
                   </button>
                 </div>
 
@@ -589,8 +678,8 @@ export function InteractiveDemo({ renderedScheme }) {
                 />
 
                 <div className="sl-demo-card-foot">
-                  <span>En Starlight las esquinas pasan a 0 px al entrar en foco.</span>
-                  <span>Pulsa Esc para volver a la cuadrícula</span>
+                  <span>In Starlight, corners snap to 0 px when entering Focus Mode.</span>
+                  <span>Press Esc to return to the grid</span>
                 </div>
               </div>
             ) : (
@@ -599,8 +688,9 @@ export function InteractiveDemo({ renderedScheme }) {
                   <article
                     key={card.id}
                     className="sl-demo-card"
+                    data-kind={card.kind}
                     style={{ '--cols': card.cols }}
-                    aria-label={`Tarjeta: ${card.title}`}
+                    aria-label={`Card: ${card.title}`}
                   >
                     <div>
                       <div className="sl-demo-card-head">
@@ -619,8 +709,8 @@ export function InteractiveDemo({ renderedScheme }) {
                           <button
                             type="button"
                             className="sl-demo-icon-btn"
-                            aria-label={`Ampliar ${card.title}`}
-                            title="Modo foco"
+                            aria-label={`Expand ${card.title}`}
+                            title="Focus Mode"
                             onClick={() => setFocusedCardId(card.id)}
                           >
                             <Maximize2 size={14} aria-hidden="true" />
@@ -636,7 +726,7 @@ export function InteractiveDemo({ renderedScheme }) {
                     </div>
 
                     <div className="sl-demo-card-foot">
-                      <span className="tnum">{card.cols}×{card.rows} celdas</span>
+                      <span className="tnum">{card.cols}×{card.rows} cells</span>
                       {editMode ? (
                         <div className="sl-demo-edit-controls">
                           <button
@@ -644,7 +734,7 @@ export function InteractiveDemo({ renderedScheme }) {
                             className="sl-demo-chip-btn"
                             onClick={() => toggleCardSize(card.id)}
                           >
-                            Tamaño ({card.cols} col)
+                            Size ({card.cols} col)
                           </button>
                           <button
                             type="button"
@@ -652,7 +742,7 @@ export function InteractiveDemo({ renderedScheme }) {
                             onClick={() => swapCardOrder(cardIdx)}
                           >
                             <ArrowLeftRight size={11} style={{ marginRight: 4 }} aria-hidden="true" />
-                            Mover
+                            Move
                           </button>
                         </div>
                       ) : (
@@ -667,15 +757,15 @@ export function InteractiveDemo({ renderedScheme }) {
 
           <div className="sl-demo-dock-area">
             {editMode ? (
-              <div className="sl-demo-edit-banner" role="region" aria-label="Modo edición activo">
-                <span>Modo edición · Ajusta tarjetas o cambia de espacio</span>
+              <div className="sl-demo-edit-banner" role="region" aria-label="Edit mode active">
+                <span>Edit mode · Adjust cards or switch spaces</span>
                 <button
                   type="button"
                   className="sl-demo-edit-done"
                   onClick={() => setEditMode(false)}
                 >
                   <Check size={13} style={{ marginRight: 4 }} aria-hidden="true" />
-                  Listo
+                  Done
                 </button>
               </div>
             ) : null}
@@ -694,7 +784,7 @@ export function InteractiveDemo({ renderedScheme }) {
               <div
                 className="sl-demo-dock-tabs"
                 role="tablist"
-                aria-label="Espacios de Starlight"
+                aria-label="Starlight spaces"
                 onKeyDown={handleDockKeyDown}
               >
                 {spacesState.map((space, idx) => {
@@ -742,8 +832,8 @@ export function InteractiveDemo({ renderedScheme }) {
             </div>
 
             <p className="sl-demo-hint">
-              Haz clic en un espacio, <strong>arrastra la gota</strong> por la barra o usa{' '}
-              <code>←</code> y <code>→</code>.
+              Click a space, <strong>drag the droplet</strong> across the bar, or use{' '}
+              <code>←</code> and <code>→</code>.
             </p>
           </div>
         </div>
