@@ -173,7 +173,7 @@ def render_vertical_panel(w: int, h: int, aa: int = 2) -> Image.Image:
     draw.line([(cx, bbox[1] - round(2 * aa)), (cx, bbox[3] + round(2 * aa))], fill=INK, width=max(2, round(1.8 * aa)))
 
     font_sub = load_serif_font(round(10 * aa))
-    draw.text((round(20 * sx), round(280 * sy)), "Windows x64 · v0.1.0", font=font_sub, fill=INK_SOFT)
+    draw.text((round(20 * sx), round(280 * sy)), "Windows x64 · v2.0.0", font=font_sub, fill=INK_SOFT)
 
     return img.resize((w, h), Image.Resampling.LANCZOS)
 

@@ -124,8 +124,100 @@ def _resize_rgba_premult(img: Image.Image, target_w: int, target_h: int) -> Imag
     return Image.fromarray(final, mode="RGBA")
 
 
+BOTANICAL_MASTER_PATH = SOURCE_DIR / "starlight-logo-master.png"
+BOTANICAL_CREAM = (242, 238, 228)
+
+
+def _render_botanical_badge(size: int = 1024, dark_variant: bool = False) -> Image.Image:
+    """Render square RGBA badge framing brand/source/starlight-logo-master.png in an ivory squircle."""
+    if not BOTANICAL_MASTER_PATH.exists():
+        return render_star.render_3d_star(size, dark=dark_variant)
+
+    src = Image.open(BOTANICAL_MASTER_PATH).convert("RGB")
+    arr = np.asarray(src, dtype=np.int16)
+    bg_sample = np.array(BOTANICAL_CREAM, dtype=np.int16)
+    diff = np.abs(arr - bg_sample).sum(axis=-1)
+    ys, xs = np.where(diff > 32)
+    if len(xs) == 0 or len(ys) == 0:
+        cropped = src
+    else:
+        pad = 6
+        x0 = max(0, int(xs.min()) - pad)
+        y0 = max(0, int(ys.min()) - pad)
+        x1 = min(src.width, int(xs.max()) + pad + 1)
+        y1 = min(src.height, int(ys.max()) + pad + 1)
+        cropped = src.crop((x0, y0, x1, y1))
+
+    # Sample the exact background inside cropped so squircle and art blend seamlessly.
+    c_arr = np.asarray(cropped, dtype=np.uint8)
+    cream_rgb = tuple(int(v) for v in c_arr[0, 0, :3])
+
+    ss = 2
+    W = size * ss
+    margin = round(W * 0.065)
+    radius = round(W * 0.21)
+    canvas = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    outline_col = (255, 255, 255, 72) if dark_variant else (22, 34, 138, 38)
+    outline_w = max(2, round(W * 0.0045))
+    draw.rounded_rectangle(
+        [margin, margin, W - 1 - margin, W - 1 - margin],
+        radius=radius,
+        fill=(*cream_rgb, 255),
+        outline=outline_col,
+        width=outline_w,
+    )
+
+    inner_w = W - 2 * margin
+    max_art_w = round(inner_w * 0.88)
+    max_art_h = round(inner_w * 0.80)
+    scale = min(max_art_w / cropped.width, max_art_h / cropped.height)
+    art_w = max(1, round(cropped.width * scale))
+    art_h = max(1, round(cropped.height * scale))
+    art_resized = cropped.resize((art_w, art_h), resample=Image.Resampling.LANCZOS).convert("RGBA")
+
+    # Punch out any near-cream halo or edges inside the art so the vector-like strokes blend onto the squircle cleanly.
+    a_arr = np.asarray(art_resized, dtype=np.int16)
+    bg_diff = np.abs(a_arr[..., :3] - np.array(cream_rgb, dtype=np.int16)).sum(axis=-1)
+    alpha = np.clip((bg_diff - 12) * 12, 0, 255).astype(np.uint8)
+    a_out = np.asarray(art_resized, dtype=np.uint8).copy()
+    a_out[..., 3] = alpha
+    art_clean = Image.fromarray(a_out, mode="RGBA")
+
+    px = (W - art_w) // 2
+    py = (W - art_h) // 2
+    canvas.alpha_composite(art_clean, (px, py))
+
+    # Re-apply crisp outline on top in case AA edges touched it.
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle(
+        [margin, margin, W - 1 - margin, W - 1 - margin],
+        radius=radius,
+        outline=outline_col,
+        width=outline_w,
+    )
+
+    return _resize_rgba_premult(canvas, size, size)
+
+
+def _ensure_botanical_renders() -> tuple[Image.Image, Image.Image, Image.Image]:
+    """Generate 1024px, 512px, and dark-1024px masters from the botanical logo artwork."""
+    RENDER_DIR.mkdir(parents=True, exist_ok=True)
+    master_light = _render_botanical_badge(1024, dark_variant=False)
+    master_512 = _resize_rgba_premult(master_light, 512, 512)
+    master_dark = _render_botanical_badge(1024, dark_variant=True)
+    master_light.save(RENDER_DIR / "starlight-3d-1024.png", format="PNG")
+    master_512.save(RENDER_DIR / "starlight-3d-512.png", format="PNG")
+    master_dark.save(RENDER_DIR / "starlight-3d-dark-1024.png", format="PNG")
+    return master_light, master_512, master_dark
+
+
 def _load_master_3d(spec: dict[str, Any]) -> Image.Image:
-    """Load the 1024px 3D master render, falling back to rendering if absent."""
+    """Build or load the 1024px botanical master badge."""
+    if BOTANICAL_MASTER_PATH.exists():
+        master_light, _, _ = _ensure_botanical_renders()
+        return master_light
     master_path = RENDER_DIR / "starlight-3d-1024.png"
     if master_path.exists():
         return Image.open(master_path).convert("RGBA")
@@ -139,7 +231,9 @@ def _get_star_icon(
     cache_25d: dict[int, Image.Image],
     tier_25d_max: int = 48,
 ) -> Image.Image:
-    """Return crisp 2.5D star for <= 48 px and Lanczos-downsampled 3D star for larger sizes."""
+    """Return Lanczos-downsampled botanical badge when available, else fallback 2.5D star."""
+    if BOTANICAL_MASTER_PATH.exists():
+        return _resize_rgba_premult(master_3d, size, size)
     if size <= tier_25d_max:
         if size not in cache_25d:
             cache_25d[size] = render_star.render_25d_star(size, spec=spec)
