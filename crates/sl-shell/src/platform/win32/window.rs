@@ -50,7 +50,7 @@ pub fn on_max_button(x: i32, y: i32, dpr: f64) -> bool {
 pub fn register_class(wndproc: WNDPROC) -> windows::core::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let icons = crate::icon::load_app_icons(instance.into());
+        let icons = super::icon::load_app_icons(instance.into());
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS | CS_HREDRAW | CS_VREDRAW,

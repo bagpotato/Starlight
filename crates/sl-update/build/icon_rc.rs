@@ -75,7 +75,17 @@ pub fn find_rc_exe() -> Option<PathBuf> {
 }
 
 /// Compiles the icon resource and links it into the binaries.
+/// `STARLIGHT_SKIP_ICON_RC=1` skips the icon resource: lets a non-Windows host
+/// `cargo check --target x86_64-pc-windows-msvc` (no `rc.exe` there).
+pub fn skip_icon() -> bool {
+    println!("cargo:rerun-if-env-changed=STARLIGHT_SKIP_ICON_RC");
+    env::var("STARLIGHT_SKIP_ICON_RC").is_ok_and(|v| v == "1")
+}
+
 pub fn compile_icon(manifest_dir: &Path, out_dir: &Path) {
+    if skip_icon() {
+        return;
+    }
     let ico_path = manifest_dir
         .join("..")
         .join("..")

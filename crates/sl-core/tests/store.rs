@@ -446,14 +446,14 @@ fn widget_packages_install_upgrade_enable() {
         "id": "com.acme.weather", "name": "Tiempo", "version": "1.2.0", "apiVersion": 1,
         "entry": "dist/index.js", "permissions": ["storage"]
     });
-    let pkg = w.install(&manifest, "C:/widgets/weather").unwrap();
+    let pkg = w.install(&manifest, &abs("widgets/weather")).unwrap();
     assert!(pkg.enabled);
     assert_eq!(pkg.manifest["entry"], "dist/index.js");
     w.set_enabled(&pkg.id, false).unwrap();
 
     let mut m2 = manifest.clone();
     m2["version"] = json!("1.3.0");
-    let up = w.install(&m2, "C:/widgets/weather-1.3").unwrap();
+    let up = w.install(&m2, &abs("widgets/weather-1.3")).unwrap();
     assert_eq!((up.version.as_str(), up.enabled), ("1.3.0", false), "upgrade keeps enabled flag");
     assert_eq!(w.list().unwrap().len(), 1);
 
@@ -486,8 +486,8 @@ fn extensions_per_profile() {
     let s = mem();
     let e = s.extensions();
     let p = DEFAULT_PROFILE_ID;
-    e.add(p, "ext1", "uBlock", "C:/ext/ublock").unwrap();
-    e.add(p, "ext1", "uBlock Origin", "C:/ext/ublock2").unwrap();
+    e.add(p, "ext1", "uBlock", &abs("ext/ublock")).unwrap();
+    e.add(p, "ext1", "uBlock Origin", &abs("ext/ublock2")).unwrap();
     let list = e.list(p).unwrap();
     assert_eq!((list.len(), list[0].name.as_str()), (1, "uBlock Origin"));
     e.set_enabled(p, "ext1", false).unwrap();
@@ -742,4 +742,9 @@ fn errors_have_stable_codes() {
     let e = s.spaces().update("missing", SpaceUpdate::default()).unwrap_err();
     assert_eq!(e.code(), "notFound");
     assert_eq!(Error::InvalidImport("x".into()).code(), "invalidImport");
+}
+
+/// An absolute path valid on the platform running the tests (`C:/x` or `/x`).
+fn abs(rel: &str) -> String {
+    if cfg!(windows) { format!("C:/{rel}") } else { format!("/{rel}") }
 }

@@ -545,8 +545,8 @@ fn system_metrics_over_ipc_with_permission() {
 }
 
 #[test]
-fn win32_system_metrics_returns_real_values() {
-    let mut sampler = SystemMetricsSampler::new();
+fn system_metrics_returns_real_values() {
+    let mut sampler = crate::sysmetrics::SystemMetricsSampler::new();
     let m = sampler.sample().unwrap();
     assert!((0.0..=100.0).contains(&m.cpu_percent), "cpu_percent={}", m.cpu_percent);
     assert!(m.ram_total_gb > 0.0, "ram_total_gb={}", m.ram_total_gb);

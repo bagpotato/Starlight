@@ -26,12 +26,13 @@ use sl_ipc::{
 
 use crate::extensions_host;
 
-/// `%LOCALAPPDATA%\Starlight` (never the shared temp directory).
+/// Per-user data folder (`%LOCALAPPDATA%\Starlight`, `~/.local/share/starlight`);
+/// never the shared temp directory.
 pub fn data_dir() -> Option<PathBuf> {
-    sl_engine::webview2_composition::env::local_app_data().map(|b| b.join("Starlight"))
+    sl_engine::paths::app_data_dir()
 }
 
-/// `%LOCALAPPDATA%\Starlight\starlight.db` (override: `STARLIGHT_DB`).
+/// `<data_dir>/starlight.db` (override: `STARLIGHT_DB`).
 pub fn default_db_path() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("STARLIGHT_DB") {
         return Some(PathBuf::from(p));

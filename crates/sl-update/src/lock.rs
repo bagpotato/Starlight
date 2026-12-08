@@ -4,15 +4,22 @@
 //! updater (`stage_zip`, `prune`) run in different processes and must not
 //! interleave: e.g. `prune` deleting a freshly unpacked `app-<v>` before
 //! `next` points at it, or two `apply_pending` rotating pointers at once.
-//! A Win32 named mutex serializes them; it is released when the guard drops
-//! or, if the holder crashes, reported as abandoned and taken over.
+//! Windows: a Win32 named mutex serializes them; it is released when the guard
+//! drops or, if the holder crashes, reported as abandoned and taken over.
+//! Other systems: an advisory file lock (`<root>/.layout.lock`), released by the
+//! kernel if the holder dies.
+//!
+//! In both cases the guard is `!Send` and re-acquiring on the same thread nests.
 
 use std::marker::PhantomData;
 use std::path::Path;
 use std::time::Duration;
 
+#[cfg(windows)]
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_ABANDONED, WAIT_OBJECT_0};
+#[cfg(windows)]
 use windows::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
+#[cfg(windows)]
 use windows::core::HSTRING;
 
 use crate::UpdateError;
@@ -34,14 +41,20 @@ pub fn mutex_name(root: &Path) -> String {
     format!("Local\\Starlight.UpdateLayout.{h:016x}")
 }
 
+fn busy() -> UpdateError {
+    UpdateError::Stage("otra instancia de Starlight está actualizando la instalación".into())
+}
+
 /// Held named mutex. Win32 mutexes are owned by a thread, so the guard is
 /// `!Send` and is released on the thread that acquired it. Re-acquiring on
 /// the same thread nests (recursive ownership).
+#[cfg(windows)]
 pub struct LayoutLock {
     handle: HANDLE,
     _not_send: PhantomData<*const ()>,
 }
 
+#[cfg(windows)]
 impl LayoutLock {
     pub fn acquire(root: &Path, wait: Duration) -> Result<Self, UpdateError> {
         let name = HSTRING::from(mutex_name(root));
@@ -61,17 +74,89 @@ impl LayoutLock {
         unsafe {
             let _ = CloseHandle(handle);
         }
-        Err(UpdateError::Stage(
-            "otra instancia de Starlight está actualizando la instalación".into(),
-        ))
+        Err(busy())
     }
 }
 
+#[cfg(windows)]
 impl Drop for LayoutLock {
     fn drop(&mut self) {
         unsafe {
             let _ = ReleaseMutex(self.handle);
             let _ = CloseHandle(self.handle);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+thread_local! {
+    /// Locks this thread holds: mutex name -> nesting depth.
+    static HELD: std::cell::RefCell<std::collections::HashMap<String, u32>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Held file lock (see the module docs). Only the outermost guard of a thread
+/// owns the file; nested guards just count.
+#[cfg(not(windows))]
+pub struct LayoutLock {
+    name: String,
+    file: Option<std::fs::File>,
+    _not_send: PhantomData<*const ()>,
+}
+
+#[cfg(not(windows))]
+impl LayoutLock {
+    const POLL: Duration = Duration::from_millis(10);
+
+    pub fn acquire(root: &Path, wait: Duration) -> Result<Self, UpdateError> {
+        let name = mutex_name(root);
+        let nested = HELD.with(|h| {
+            let mut h = h.borrow_mut();
+            h.get_mut(&name).map(|d| *d += 1).is_some()
+        });
+        if nested {
+            return Ok(Self { name, file: None, _not_send: PhantomData });
+        }
+        std::fs::create_dir_all(root)
+            .map_err(|e| UpdateError::Stage(format!("no se pudo crear el bloqueo: {e}")))?;
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(root.join(".layout.lock"))
+            .map_err(|e| UpdateError::Stage(format!("no se pudo crear el bloqueo: {e}")))?;
+        let deadline = std::time::Instant::now() + wait;
+        loop {
+            match file.try_lock() {
+                Ok(()) => break,
+                Err(std::fs::TryLockError::WouldBlock) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(Self::POLL);
+                }
+                Err(std::fs::TryLockError::WouldBlock) => return Err(busy()),
+                Err(std::fs::TryLockError::Error(e)) => {
+                    return Err(UpdateError::Stage(format!("no se pudo tomar el bloqueo: {e}")));
+                }
+            }
+        }
+        HELD.with(|h| h.borrow_mut().insert(name.clone(), 1));
+        Ok(Self { name, file: Some(file), _not_send: PhantomData })
+    }
+}
+
+#[cfg(not(windows))]
+impl Drop for LayoutLock {
+    fn drop(&mut self) {
+        HELD.with(|h| {
+            let mut h = h.borrow_mut();
+            if let Some(d) = h.get_mut(&self.name) {
+                *d -= 1;
+                if *d == 0 {
+                    h.remove(&self.name);
+                }
+            }
+        });
+        if let Some(f) = self.file.take() {
+            let _ = f.unlock();
         }
     }
 }

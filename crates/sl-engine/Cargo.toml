@@ -1,6 +1,6 @@
 [package]
 name = "sl-engine"
-description = "TileEngine de Starlight: páginas web como visuales de DirectComposition (WebView2 en modo composición)"
+description = "TileEngine de Starlight: WebView2 + DirectComposition (Windows) y WebKitGTK 6 + GTK 4 (Linux)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,11 +14,13 @@ anyhow.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 url = "2.5"
+
+[target.'cfg(windows)'.dependencies]
 webview2-com = "0.39.1"
 windows-core = "0.62.2"
 windows-numerics = "0.3.1"
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 version = "0.62.2"
 features = [
     "Foundation_Numerics",
@@ -38,3 +40,8 @@ features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { version = "0.11", package = "gtk4", features = ["v4_12"] }
+serde = { workspace = true, features = ["derive"] }
+webkit6 = { version = "0.6.1", features = ["v2_42"] }

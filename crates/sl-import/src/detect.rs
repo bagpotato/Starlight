@@ -13,10 +13,44 @@ use serde_json::Value;
 use crate::model::{BrowserKind, BrowserProfile};
 
 /// Detects installed Chrome, Edge, and Firefox profiles using `%LOCALAPPDATA%` and `%APPDATA%`.
+#[cfg(windows)]
 pub fn detect_browsers() -> Vec<BrowserProfile> {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
     detect_browsers_in(local.as_deref(), appdata.as_deref())
+}
+
+/// Detects installed Chrome, Edge, and Firefox profiles in the XDG / home folders
+/// (`~/.config/google-chrome`, `~/.config/microsoft-edge`, `~/.mozilla/firefox`, or the
+/// Snap / Flatpak copies of Firefox).
+#[cfg(not(windows))]
+pub fn detect_browsers() -> Vec<BrowserProfile> {
+    let home = std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.as_ref().map(|h| h.join(".config")));
+    detect_browsers_unix(home.as_deref(), config.as_deref())
+}
+
+/// [`detect_browsers`] on Unix with explicit `$HOME` and `$XDG_CONFIG_HOME` roots.
+pub fn detect_browsers_unix(home: Option<&Path>, config: Option<&Path>) -> Vec<BrowserProfile> {
+    let mut profiles = Vec::new();
+    if let Some(config) = config {
+        detect_chromium_family(BrowserKind::Chrome, &config.join("google-chrome"), &mut profiles);
+        detect_chromium_family(BrowserKind::Edge, &config.join("microsoft-edge"), &mut profiles);
+    }
+    if let Some(home) = home {
+        let candidates = [
+            home.join(".mozilla").join("firefox"),
+            home.join("snap").join("firefox").join("common").join(".mozilla").join("firefox"),
+            home.join(".var").join("app").join("org.mozilla.firefox").join(".mozilla").join("firefox"),
+        ];
+        if let Some(dir) = candidates.iter().find(|d| d.join("profiles.ini").is_file()) {
+            detect_firefox(dir, &mut profiles);
+        }
+    }
+    profiles
 }
 
 /// Detects Chrome, Edge, and Firefox profiles under explicit `local_app_data` and `app_data` roots.

@@ -25,71 +25,28 @@ use super::util::{get, get_bool, get_string};
 use super::{Internal, Shared, Wv2Engine};
 use crate::{Completion, EngineError, Result};
 
-/// A WebView2 profile: its name (`None` = the default profile) and InPrivate flag.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ProfileKey {
-    pub name: Option<String>,
-    pub private: bool,
-}
+pub use crate::host::{ClearKinds, ProfileKey, ProfileOp};
 
-/// What to clear (mapped to `COREWEBVIEW2_BROWSING_DATA_KINDS`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ClearKinds {
-    pub cookies: bool,
-    pub cache: bool,
-    pub history: bool,
-    pub downloads: bool,
-    /// Site settings (permissions, zoom...).
-    pub settings: bool,
-}
-
-impl ClearKinds {
-    pub fn bits(self) -> COREWEBVIEW2_BROWSING_DATA_KINDS {
-        let mut k = 0;
-        if self.cookies {
-            // Cookies + every kind of site storage (local storage, IndexedDB, service workers...).
-            k |= COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES.0 | COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE.0;
-        }
-        if self.cache {
-            k |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0 | COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE.0;
-        }
-        if self.history {
-            k |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0;
-        }
-        if self.downloads {
-            k |= COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0;
-        }
-        if self.settings {
-            k |= COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS.0;
-        }
-        COREWEBVIEW2_BROWSING_DATA_KINDS(k)
+/// `ClearKinds` mapped to `COREWEBVIEW2_BROWSING_DATA_KINDS`.
+fn clear_bits(kinds: ClearKinds) -> COREWEBVIEW2_BROWSING_DATA_KINDS {
+    let mut k = 0;
+    if kinds.cookies {
+        // Cookies + every kind of site storage (local storage, IndexedDB, service workers...).
+        k |= COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES.0 | COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE.0;
     }
-}
-
-/// One operation on a profile. Every completion is called exactly once, on the UI thread.
-pub enum ProfileOp {
-    ListExtensions(Completion<Vec<BrowserExtensionInfo>>),
-    AddExtension { folder: String, done: Completion<BrowserExtensionInfo> },
-    SetExtensionEnabled { id: String, enabled: bool, done: Completion<()> },
-    RemoveExtension { id: String, done: Completion<()> },
-    /// `range_ms` = `(from, to)` in ms since the epoch; `None` = all time.
-    ClearData { kinds: ClearKinds, range_ms: Option<(i64, i64)>, done: Completion<()> },
-    /// Marks the profile for deletion: WebView2 closes its webviews and removes its data
-    /// folder when the browser process exits (or at the next start).
-    Delete { done: Completion<()> },
-}
-
-impl ProfileOp {
-    fn fail(self, e: EngineError) {
-        match self {
-            Self::ListExtensions(d) => d(Err(e)),
-            Self::AddExtension { done, .. } => done(Err(e)),
-            Self::SetExtensionEnabled { done, .. }
-            | Self::RemoveExtension { done, .. }
-            | Self::ClearData { done, .. }
-            | Self::Delete { done } => done(Err(e)),
-        }
+    if kinds.cache {
+        k |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0 | COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE.0;
     }
+    if kinds.history {
+        k |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0;
+    }
+    if kinds.downloads {
+        k |= COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0;
+    }
+    if kinds.settings {
+        k |= COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS.0;
+    }
+    COREWEBVIEW2_BROWSING_DATA_KINDS(k)
 }
 
 /// Hidden controller used only to reach a profile.
@@ -278,7 +235,7 @@ fn run(profile: &ICoreWebView2Profile, op: ProfileOp, guard: Option<BusyGuard>) 
                 cb(hr.map_err(EngineError::from));
                 Ok(())
             }));
-            let bits = kinds.bits();
+            let bits = clear_bits(kinds);
             let r = unsafe {
                 match range_ms {
                     // WebView2 takes seconds since the UNIX epoch.
@@ -303,8 +260,7 @@ fn run(profile: &ICoreWebView2Profile, op: ProfileOp, guard: Option<BusyGuard>) 
 impl Wv2Engine {
     /// The WebView2 profile key of a sl-core profile id (`badParams` for invalid ids).
     pub fn profile_key(profile_id: Option<&str>, private: bool) -> Result<ProfileKey> {
-        let name = crate::policy::profile_name(profile_id).map_err(EngineError::bad_params)?;
-        Ok(ProfileKey { name, private })
+        crate::host::profile_key(profile_id, private)
     }
 
     /// Runs `op` on a profile: on a live tile of it if there is one, else on a hidden helper

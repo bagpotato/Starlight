@@ -12,7 +12,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TM
 use windows::Win32::UI::Input::Pointer::GetPointerType;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::window;
+use super::window;
 
 pub const WM_MOUSELEAVE: u32 = 0x02A3;
 

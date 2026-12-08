@@ -36,3 +36,5 @@ update_private.key
 Thumbs.db
 Desktop.ini
 .DS_Store
+/packaging/linux/out/
+/installer/out/

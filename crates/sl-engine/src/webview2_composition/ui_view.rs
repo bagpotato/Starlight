@@ -11,7 +11,7 @@ use webview2_com::*;
 use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::core::{HSTRING, Interface};
 
-use super::resources::{APP_ORIGIN, DEV_ORIGIN};
+use crate::resources::{APP_ORIGIN, DEV_ORIGIN};
 use super::tile::Live;
 use super::util::{get, get_string, origin_of};
 use super::{HostNotice, InputTarget, Internal, Shared};

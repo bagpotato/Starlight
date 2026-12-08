@@ -8,7 +8,9 @@
 
 use std::time::{Duration, Instant};
 
-use sl_engine::webview2_composition::Wv2Engine;
+use crate::platform::Engine;
+#[allow(unused_imports)]
+use sl_engine::HostEngine;
 use sl_engine::{Rect, TileEngine, TileGeometry, TileOpts};
 
 /// Focus-mode cycle of `STARLIGHT_DEMO_FOCUS`: (period, enter at, leave at) in s.
@@ -37,7 +39,7 @@ pub struct Demo {
 }
 
 impl Demo {
-    pub fn start(engine: &mut Wv2Engine, focus_cycle: bool) -> Self {
+    pub fn start(engine: &mut Engine, focus_cycle: bool) -> Self {
         let mut ids = Vec::new();
         for (i, url) in URLS.iter().enumerate() {
             let id = format!("demo-{i}");
@@ -119,7 +121,7 @@ impl Demo {
         out
     }
 
-    pub fn tick(&mut self, engine: &mut Wv2Engine, client_px: (u32, u32)) {
+    pub fn tick(&mut self, engine: &mut Engine, client_px: (u32, u32)) {
         let focused = self.focused_now(self.start.elapsed().as_secs_f64());
         if focused != self.focused_was && self.ids.len() > 1 {
             self.focused_was = focused;

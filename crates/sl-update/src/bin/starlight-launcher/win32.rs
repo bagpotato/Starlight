@@ -1,17 +1,4 @@
-//! Launcher stub, installed as `<install>\Starlight.exe`.
-//!
-//! * Applies a staged update (`next` → `current`, old one kept as `previous`).
-//! * Checks the WebView2 Evergreen runtime; offers Microsoft's bootstrapper.
-//! * Starts `app-<current>\starlight.exe` with the same arguments.
-//! * Right after a switch, waits a few seconds: if the new version exits with
-//!   an error, rolls back to `previous` and starts that instead.
-//! * At most once a day spawns `Starlight.exe --background-update` (detached),
-//!   which checks the signed feed and stages the next version.
-//!
-//! `--rollback` forces a rollback before launching. `STARLIGHT_NO_UPDATE=1`
-//! disables the background check.
-
-#![windows_subsystem = "windows"]
+// Windows body of `starlight-launcher` (included by main.rs).
 
 use std::ffi::OsString;
 use std::io::Write;

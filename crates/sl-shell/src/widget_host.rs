@@ -891,7 +891,7 @@ pub struct WidgetService {
     thread: Option<JoinHandle<()>>,
     pub resources: Arc<RwLock<WidgetResources>>,
     pub audio: AudioMap,
-    hwnd_raw: isize,
+    picker_owner: crate::platform::PickerOwner,
     notify: Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -902,7 +902,7 @@ impl WidgetService {
         root: Option<PathBuf>,
         data_dir: Option<PathBuf>,
         rt: tokio::runtime::Handle,
-        hwnd_raw: isize,
+        picker_owner: crate::platform::PickerOwner,
         notify: Arc<dyn Fn() + Send + Sync>,
     ) -> Self {
         let resources: Arc<RwLock<WidgetResources>> = Arc::default();
@@ -925,7 +925,7 @@ impl WidgetService {
         let factory: crate::widget_pool::NetFactory =
             Arc::new(move || Box::new(crate::widget_net::HttpsNet::new(net_rt.clone())) as Box<dyn NetIo + Send>);
         let pool = crate::widget_pool::FetchPool::new(crate::widget_pool::POOL_THREADS, factory, deliver);
-        let mut sampler = SystemMetricsSampler::new();
+        let mut sampler = crate::sysmetrics::SystemMetricsSampler::new();
         let deps = CoreDeps {
             store,
             root,
@@ -933,7 +933,7 @@ impl WidgetService {
             resources: resources.clone(),
             net: Box::new(crate::widget_net::HttpsNet::new(rt)),
             audio: audio.clone(),
-            geo: Box::new(geolocate),
+            geo: Box::new(crate::platform::sysinfo::geolocate),
             system: Box::new(move || sampler.sample()),
             fetch_pool: Some(pool),
         };
@@ -947,7 +947,7 @@ impl WidgetService {
                 worker(core, rx, ib, n)
             })
             .ok();
-        Self { tx: Some(tx), inbox, thread, resources, audio, hwnd_raw, notify }
+        Self { tx: Some(tx), inbox, thread, resources, audio, picker_owner, notify }
     }
 
     /// Queues a `widget.*` / `widgets.*` call. `widgets.install` without a path first shows
@@ -957,10 +957,10 @@ impl WidgetService {
         if let Method::WidgetsInstall(p) = &method
             && p.path.is_none()
         {
-            let (source, hwnd, inbox, notify) = (p.source, self.hwnd_raw, self.inbox.clone(), self.notify.clone());
+            let (source, owner, inbox, notify) = (p.source, self.picker_owner, self.inbox.clone(), self.notify.clone());
             let notify_tx = tx.clone();
             let spawned = std::thread::Builder::new().name("sl-picker".into()).spawn(move || {
-                match crate::picker::pick(hwnd, source == WidgetInstallSource::Folder) {
+                match crate::platform::picker::pick(owner, source == WidgetInstallSource::Folder) {
                     Some(path) => {
                         let m = Method::WidgetsInstall(sl_ipc::WidgetInstallParams {
                             source,
@@ -1016,232 +1016,6 @@ fn worker(mut core: WidgetCore, rx: Receiver<WJob>, inbox: Arc<Mutex<VecDeque<WD
         out.insert(0, WDone::Reply { layer, id, result });
         inbox.lock().unwrap_or_else(|e| e.into_inner()).extend(out);
         notify();
-    }
-}
-
-// ------------------------------------------------------------------ geolocation
-
-struct ComInitGuard(bool);
-
-impl ComInitGuard {
-    fn init_mta() -> windows::core::Result<Self> {
-        use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
-        Ok(Self(true))
-    }
-}
-
-impl Drop for ComInitGuard {
-    fn drop(&mut self) {
-        if self.0 {
-            unsafe { windows::Win32::System::Com::CoUninitialize() };
-        }
-    }
-}
-
-#[derive(Default)]
-struct GeoState {
-    in_flight: bool,
-    last: Option<(std::time::Instant, Result<GeoPosition, WRpcError>)>,
-}
-
-const GEO_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(10);
-const GEO_ERROR_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(5);
-static GEO_STATE: std::sync::OnceLock<Mutex<GeoState>> = std::sync::OnceLock::new();
-
-fn geo_state() -> &'static Mutex<GeoState> {
-    GEO_STATE.get_or_init(|| Mutex::new(GeoState::default()))
-}
-
-/// `sl.geo.current()` through Windows location services (WinRT `Geolocator`), on a helper
-/// MTA thread with a 10 s budget, single-flight guard, RAII `CoUninitialize`, and short
-/// cooldown. Only called after the user granted `geolocation`.
-fn geolocate() -> Result<GeoPosition, WRpcError> {
-    {
-        let mut st = geo_state().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((at, res)) = &st.last {
-            let ttl = if res.is_ok() { GEO_CACHE_TTL } else { GEO_ERROR_COOLDOWN };
-            if at.elapsed() < ttl {
-                return res.clone();
-            }
-        }
-        if st.in_flight {
-            return Err(wrpc(ErrorCode::RateLimited, "geolocation request already in progress"));
-        }
-        st.in_flight = true;
-    }
-
-    struct InFlightReset;
-    impl Drop for InFlightReset {
-        fn drop(&mut self) {
-            geo_state().lock().unwrap_or_else(|e| e.into_inner()).in_flight = false;
-        }
-    }
-
-    let (tx, rx) = channel();
-    let spawned = std::thread::Builder::new().name("sl-geo".into()).spawn(move || {
-        let _reset = InFlightReset;
-        let r = (|| -> windows::core::Result<GeoPosition> {
-            let _com = ComInitGuard::init_mta()?;
-            let g = windows::Devices::Geolocation::Geolocator::new()?;
-            let pos = g.GetGeopositionAsync()?.join()?;
-            let c = pos.Coordinate()?;
-            let p = c.Point()?.Position()?;
-            Ok(GeoPosition { latitude: p.Latitude, longitude: p.Longitude, accuracy_m: c.Accuracy()? })
-        })();
-        let mapped = match r {
-            Ok(p) => Ok(p),
-            Err(e) => {
-                tracing::info!("ubicación no disponible: {e}");
-                Err(wrpc(ErrorCode::Unsupported, "location is not available (Windows location services)"))
-            }
-        };
-        {
-            let mut st = geo_state().lock().unwrap_or_else(|e| e.into_inner());
-            st.last = Some((std::time::Instant::now(), mapped.clone()));
-        }
-        let _ = tx.send(mapped);
-    });
-    if spawned.is_err() {
-        geo_state().lock().unwrap_or_else(|e| e.into_inner()).in_flight = false;
-        return Err(wrpc(ErrorCode::Internal, "geolocation thread"));
-    }
-    match rx.recv_timeout(std::time::Duration::from_secs(10)) {
-        Ok(res) => res,
-        Err(_) => {
-            let err = wrpc(ErrorCode::Timeout, "location timed out");
-            geo_state().lock().unwrap_or_else(|e| e.into_inner()).last = Some((std::time::Instant::now(), Err(err.clone())));
-            Err(err)
-        }
-    }
-}
-
-// ------------------------------------------------------------------ system metrics
-
-#[derive(Debug, Clone, Copy)]
-struct CpuTimes {
-    idle: u64,
-    kernel: u64,
-    user: u64,
-}
-
-fn filetime_to_u64(ft: windows::Win32::Foundation::FILETIME) -> u64 {
-    ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64)
-}
-
-fn sample_cpu_times() -> Result<CpuTimes, WRpcError> {
-    use windows::Win32::Foundation::FILETIME;
-    use windows::Win32::System::Threading::GetSystemTimes;
-
-    let mut idle = FILETIME::default();
-    let mut kernel = FILETIME::default();
-    let mut user = FILETIME::default();
-    unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }
-        .map_err(|_| wrpc(ErrorCode::Internal, "GetSystemTimes failed"))?;
-    Ok(CpuTimes {
-        idle: filetime_to_u64(idle),
-        kernel: filetime_to_u64(kernel),
-        user: filetime_to_u64(user),
-    })
-}
-
-fn round1(value: f64) -> f64 {
-    (value * 10.0).round() / 10.0
-}
-
-fn read_memory_stats() -> Result<(f64, f64, f64), WRpcError> {
-    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
-
-    const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
-    let mut mem = MEMORYSTATUSEX {
-        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
-        ..Default::default()
-    };
-    unsafe { GlobalMemoryStatusEx(&mut mem) }
-        .map_err(|_| wrpc(ErrorCode::Internal, "GlobalMemoryStatusEx failed"))?;
-
-    let total_bytes = mem.ullTotalPhys as f64;
-    let avail_bytes = mem.ullAvailPhys as f64;
-    let used_bytes = (total_bytes - avail_bytes).max(0.0);
-    let ram_total_gb = round1(total_bytes / GIB);
-    let ram_used_gb = round1(used_bytes / GIB);
-    let ram_percent = if total_bytes > 0.0 {
-        round1(((used_bytes / total_bytes) * 100.0).clamp(0.0, 100.0))
-    } else {
-        round1((mem.dwMemoryLoad as f64).clamp(0.0, 100.0))
-    };
-    Ok((ram_used_gb, ram_total_gb, ram_percent))
-}
-
-/// Real Windows CPU + physical memory telemetry sampler for `system.metrics`.
-/// Keeps the previous `GetSystemTimes` sample to compute an accurate delta CPU %
-/// and caches snapshots briefly (400 ms) so multiple monitor cards stay consistent.
-struct SystemMetricsSampler {
-    prev_cpu: Option<CpuTimes>,
-    last: Option<(std::time::Instant, SystemMetrics)>,
-    cores: u32,
-}
-
-impl SystemMetricsSampler {
-    fn new() -> Self {
-        let cores = std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(1);
-        Self {
-            prev_cpu: sample_cpu_times().ok(),
-            last: None,
-            cores,
-        }
-    }
-
-    fn sample(&mut self) -> Result<SystemMetrics, WRpcError> {
-        const CACHE_TTL: std::time::Duration = std::time::Duration::from_millis(400);
-        if let Some((at, cached)) = &self.last
-            && at.elapsed() < CACHE_TTL
-        {
-            return Ok(cached.clone());
-        }
-
-        let prev = match self.prev_cpu {
-            Some(p) => p,
-            None => {
-                let p = sample_cpu_times()?;
-                std::thread::sleep(std::time::Duration::from_millis(80));
-                p
-            }
-        };
-        let mut curr = sample_cpu_times()?;
-        let mut d_idle = curr.idle.saturating_sub(prev.idle);
-        let mut d_kernel = curr.kernel.saturating_sub(prev.kernel);
-        let mut d_user = curr.user.saturating_sub(prev.user);
-        let mut d_total = d_kernel.saturating_add(d_user);
-
-        if d_total == 0 {
-            std::thread::sleep(std::time::Duration::from_millis(80));
-            curr = sample_cpu_times()?;
-            d_idle = curr.idle.saturating_sub(prev.idle);
-            d_kernel = curr.kernel.saturating_sub(prev.kernel);
-            d_user = curr.user.saturating_sub(prev.user);
-            d_total = d_kernel.saturating_add(d_user);
-        }
-        self.prev_cpu = Some(curr);
-
-        // On Windows `kernel` time includes `idle` time.
-        let cpu_percent = if d_total > 0 {
-            let busy = d_total.saturating_sub(d_idle);
-            round1(((busy as f64 / d_total as f64) * 100.0).clamp(0.0, 100.0))
-        } else {
-            0.0
-        };
-
-        let (ram_used_gb, ram_total_gb, ram_percent) = read_memory_stats()?;
-        let snapshot = SystemMetrics {
-            cpu_percent,
-            ram_used_gb,
-            ram_total_gb,
-            ram_percent,
-            cores: self.cores,
-        };
-        self.last = Some((std::time::Instant::now(), snapshot.clone()));
-        Ok(snapshot)
     }
 }
 

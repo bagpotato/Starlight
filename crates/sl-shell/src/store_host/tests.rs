@@ -411,7 +411,7 @@ fn deleting_a_profile_wipes_its_data_and_queues_the_webview2_folder() {
 
     // The next start wipes the WebView2 folder and clears the queue.
     let udf = root.join("udf");
-    let folder = udf.join("EBWebView").join(format!("WV2Profile_p-{}", p.id));
+    let folder = crate::extensions_host::profile_data_dirs(&udf, &format!("p-{}", p.id)).remove(0);
     std::fs::create_dir_all(folder.join("Network")).unwrap();
     std::fs::write(folder.join("Network").join("Cookies"), b"secret").unwrap();
     sweep_profile_wipes(&s, &udf);

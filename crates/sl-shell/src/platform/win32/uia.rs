@@ -303,7 +303,7 @@ impl IRawElementProviderFragmentRoot_Impl for Root_Impl {
 /// WebView2 hands back the page's tree (`GetAutomationProviderForWindow`).
 impl IRawElementProviderHwndOverride_Impl for Root_Impl {
     fn GetOverrideProviderForHwnd(&self, hwnd: HWND) -> Result<IRawElementProviderSimple> {
-        let p = crate::app::with_app(|app| app.automation_provider_for_window(hwnd)).flatten();
+        let p = super::app::with_app(|app| app.automation_provider_for_window(hwnd)).flatten();
         tracing::trace!(hwnd = hwnd.0 as isize, found = p.is_some(), "uia: GetOverrideProviderForHwnd");
         p.and_then(|p| p.cast::<IRawElementProviderSimple>().ok()).map_or_else(none, Ok)
     }

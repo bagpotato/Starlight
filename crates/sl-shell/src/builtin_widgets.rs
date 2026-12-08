@@ -6,6 +6,7 @@
 //! **Where they come from** ([`builtin_dir`]):
 //! * release: `<exe_dir>/widgets-builtin/*.slw` (staged by `installer/build.ps1` into
 //!   `app-<ver>/widgets-builtin/`, shipped in the update zip and the NSIS setup);
+//!   on Linux also `<prefix>/share/starlight/widgets-builtin/` (`packaging/linux/install.sh`);
 //! * debug builds only, as a fallback: the workspace's `packages/widgets-builtin/release/`
 //!   (same rule as `ui/dist` in `sl-engine`: release binaries never look at the source tree).
 //!
@@ -72,6 +73,14 @@ pub fn builtin_dir() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
         && let Some(d) = usable_dir(&dir.join(BUILTIN_DIR_NAME))
+    {
+        return Some(d);
+    }
+    // Linux FHS install: `<prefix>/bin/starlight` + `<prefix>/share/starlight/widgets-builtin`.
+    if cfg!(target_os = "linux")
+        && let Ok(exe) = std::env::current_exe()
+        && let Some(prefix) = exe.parent().and_then(Path::parent)
+        && let Some(d) = usable_dir(&prefix.join("share").join("starlight").join(BUILTIN_DIR_NAME))
     {
         return Some(d);
     }

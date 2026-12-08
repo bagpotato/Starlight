@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use sl_core::{BookmarkImport, NewVisit, Store, Transition};
 
-pub use detect::{detect_browsers, detect_browsers_in};
+pub use detect::{detect_browsers, detect_browsers_in, detect_browsers_unix};
 pub use error::{ImportError, Result};
 pub use model::{
     BrowserKind, BrowserProfile, ImportOptions, ImportProgress, ImportReport, ImportScope, ImportStage,
