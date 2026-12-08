@@ -38,13 +38,15 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
 fi
 
 echo "==> instalando en $dest"
-install -Dm755 "$root/target/release/starlight" "$dest/bin/starlight"
+install -Dm755 "${BIN:-$root/target/release/starlight}" "$dest/bin/starlight"
 rm -rf "$dest/share/starlight/ui"
 mkdir -p "$dest/share/starlight"
 cp -r "$root/ui/dist" "$dest/share/starlight/ui"
-if compgen -G "$root/packages/widgets-builtin/release/*.slw" > /dev/null; then
+# (No `compgen`: the Nix build shell lacks it.)
+widgets=("$root"/packages/widgets-builtin/release/*.slw)
+if [[ -f "${widgets[0]}" ]]; then
     rm -rf "$dest/share/starlight/widgets-builtin"
-    install -Dm644 -t "$dest/share/starlight/widgets-builtin" "$root"/packages/widgets-builtin/release/*.slw
+    install -Dm644 -t "$dest/share/starlight/widgets-builtin" "${widgets[@]}"
 fi
 install -Dm644 "$root/packaging/linux/$app_id.desktop" "$dest/share/applications/$app_id.desktop"
 install -Dm644 "$root/brand/source/starlight-mark.svg" "$dest/share/icons/hicolor/scalable/apps/$app_id.svg"
