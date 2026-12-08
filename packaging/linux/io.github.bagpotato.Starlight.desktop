@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Starlight
+GenericName=Web Browser
+GenericName[es]=Navegador web
+Comment=Browse the web on a canvas of cards
+Comment[es]=Navega por la web en un lienzo de tarjetas
+Exec=starlight %U
+Icon=io.github.bagpotato.Starlight
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.github.bagpotato.Starlight
+DBusActivatable=false
+Categories=Network;WebBrowser;GTK;
+Keywords=web;browser;internet;navegador;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-card;private-space;
+
+[Desktop Action new-card]
+Name=New card
+Name[es]=Nueva tarjeta
+Exec=starlight --new-card
+
+[Desktop Action private-space]
+Name=Private space
+Name[es]=Espacio privado
+Exec=starlight --private-space

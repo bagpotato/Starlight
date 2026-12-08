@@ -87,6 +87,20 @@ export function getStoreRole(): StoreRole {
   return storeRole;
 }
 
+export interface AnchorBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+function sanitizeAnchor(raw: unknown): AnchorBox | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { left, top, width, height } = raw as Record<string, unknown>;
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+  return ok(left) && ok(top) && ok(width) && ok(height) ? { left, top, width, height } : null;
+}
+
 export interface UndoSnapshot {
   spaces: Space[];
   cards: Record<CardId, Card>;
@@ -149,6 +163,8 @@ export interface StarlightState {
   keyboardFocusCardId: CardId | null;
   leftRailOpen: boolean;
   activeOverlay: OverlayPanel;
+  /** Viewport box of the button that opened the `editGrid` overlay. */
+  editGridAnchor: AnchorBox | null;
   settingsTab: SettingsTab;
   contextMenu: ContextMenuState | null;
   /** Pending `tile.permission` requests, oldest first (C5). */
@@ -233,6 +249,7 @@ export interface StarlightActions {
   setLeftRailOpen: (open: boolean) => void;
   setActiveOverlay: (panel: OverlayPanel, settingsTab?: SettingsTab) => void;
   setSettingsTab: (tab: SettingsTab) => void;
+  openEditGrid: (anchor: AnchorBox) => void;
   setContextMenu: (menu: ContextMenuState | null) => void;
   enqueuePermissionRequest: (req: PermissionRequestItem) => void;
   respondPermission: (requestId: number, allow: boolean, remember: boolean) => void;
@@ -1168,6 +1185,7 @@ export const useStarlightStore = create<StarlightStore>()(
     keyboardFocusCardId: null,
     leftRailOpen: false,
     activeOverlay: null,
+    editGridAnchor: null,
     settingsTab: 'apariencia',
     contextMenu: null,
     permissionQueue: [],
@@ -2219,7 +2237,15 @@ export const useStarlightStore = create<StarlightStore>()(
         activeOverlay: next.activeOverlay,
         settingsTab: next.settingsTab,
         findCardId: next.findCardId,
+        editGridAnchor: next.editGridAnchor,
       });
+    },
+
+    openEditGrid: (anchor) => {
+      set((state) => {
+        state.editGridAnchor = anchor;
+      });
+      get().setActiveOverlay('editGrid');
     },
 
     setSettingsTab: (tab) => {
@@ -2785,6 +2811,7 @@ const OVERLAY_PANELS = new Set<OverlayPanel>([
   'find',
   'newSpace',
   'closePrivate',
+  'editGrid',
 ]);
 const SETTINGS_TABS = new Set<SettingsTab>([
   'apariencia',
@@ -2852,6 +2879,9 @@ function handleBroadcast(channel: string, payload: unknown): void {
       }
       if (typeof data.settingsTab === 'string' && SETTINGS_TABS.has(data.settingsTab as SettingsTab)) {
         state.settingsTab = data.settingsTab as SettingsTab;
+      }
+      if ('editGridAnchor' in data) {
+        state.editGridAnchor = sanitizeAnchor(data.editGridAnchor);
       }
       if ('findCardId' in data) {
         state.findCardId = typeof data.findCardId === 'string' && state.cards[data.findCardId] ? data.findCardId : null;

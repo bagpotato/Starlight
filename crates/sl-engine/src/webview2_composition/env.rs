@@ -13,22 +13,7 @@ use windows::core::{HSTRING, PCWSTR};
 
 use crate::{EngineError, Result};
 
-/// The user's local application data folder: `%LOCALAPPDATA%` if it is an
-/// absolute path, else the `FOLDERID_LocalAppData` known folder. Never the
-/// (shared, world-writable) temp directory.
-pub fn local_app_data() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|p| p.is_absolute()) {
-        return Some(p);
-    }
-    use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
-    unsafe {
-        let p = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None).ok()?;
-        let s = p.to_string().ok();
-        CoTaskMemFree(Some(p.0 as *const _));
-        s.map(PathBuf::from).filter(|p| p.is_absolute())
-    }
-}
+pub use crate::paths::local_app_data;
 
 /// `%LOCALAPPDATA%\Starlight\WebView2`
 pub fn user_data_folder() -> Result<PathBuf> {

@@ -373,6 +373,14 @@ fn find_ui_dist(dev: bool) -> Option<PathBuf> {
     {
         return Some(c);
     }
+    // Linux FHS install: `<prefix>/bin/starlight` + `<prefix>/share/starlight/ui`.
+    #[cfg(target_os = "linux")]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(prefix) = exe.parent().and_then(Path::parent)
+        && let Some(c) = usable(&prefix.join("share").join("starlight").join("ui"))
+    {
+        return Some(c);
+    }
     if cfg!(debug_assertions) {
         let ws = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("ui").join("dist");
         return usable(&ws);

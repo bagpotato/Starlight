@@ -88,6 +88,9 @@ export function EditGridPopover({
       ref={popoverRef}
       className="sl-edit-grid-popover"
       data-phase={phase}
+      data-hit-region={open ? 'true' : undefined}
+      // The overlay root ignores the pointer; the open menu takes it back.
+      style={open ? { pointerEvents: 'auto' } : undefined}
       role="dialog"
       aria-modal="false"
       aria-label="Personalizar cuadrícula"

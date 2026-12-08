@@ -4,7 +4,6 @@ mod adblock;
 pub mod env;
 mod input;
 mod profiles;
-mod resources;
 mod tile;
 mod tile_events;
 mod ui_view;
@@ -30,7 +29,8 @@ use windows::Win32::UI::WindowsAndMessaging::HCURSOR;
 use windows::core::{HSTRING, IUnknown, Interface};
 
 pub use profiles::{ClearKinds, ProfileKey, ProfileOp};
-pub use resources::{APP_ORIGIN, DEV_ORIGIN};
+pub use crate::resources::{APP_ORIGIN, DEV_ORIGIN};
+pub use crate::host::{BLOCKED_COUNT_INTERVAL, DragOp, HostNotice, InputTarget};
 
 use crate::composition::{Compositor, TileVisual, clip_layer};
 use crate::geometry::Placement;
@@ -40,27 +40,6 @@ use crate::{
 };
 use tile::{Live, Tile};
 use ui_view::UiView;
-
-/// What receives input / owns a cursor.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum InputTarget {
-    Ui(UiLayer),
-    Tile(TileId),
-}
-
-/// Output of [`Wv2Engine::pump`] for the shell.
-#[derive(Debug)]
-pub enum HostNotice {
-    /// Contract event to broadcast to both UI webviews.
-    Event(Event),
-    /// Raw JSON from a UI webview whose origin was verified.
-    UiMessage { layer: UiLayer, json: String },
-    CursorChanged(InputTarget),
-    /// A top-level navigation finished (for the history; not a contract event).
-    Navigated { id: TileId, url: String, title: Option<String>, success: bool },
-    /// A tile's controller lost keyboard focus (keeps the router in sync).
-    TileLostFocus(TileId),
-}
 
 /// Work produced by WebView2 callbacks, processed in [`Wv2Engine::pump`].
 pub(crate) enum Internal {
@@ -134,7 +113,7 @@ pub(crate) struct Shared {
     next_download: Cell<u64>,
     /// Milliseconds since the epoch at engine start (unique download ids).
     run_id: u128,
-    resources: resources::Resources,
+    resources: crate::resources::Resources,
     /// Shared ad/tracker blocker (tiles only).
     pub(crate) blocker: Option<Arc<sl_adblock::Blocker>>,
     /// Installed widget packages served as `starlight-widget://` to the base UI.
@@ -175,15 +154,6 @@ pub struct AutomationChild {
     /// Paint order for hit testing (higher = on top): base 0, tiles 1.. in their
     /// DirectComposition stacking order, overlay last.
     pub z: usize,
-}
-
-/// OLE drag & drop phase forwarded to a webview.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DragOp {
-    Enter,
-    Over,
-    Leave,
-    Drop,
 }
 
 struct PendingPermission {
@@ -232,9 +202,6 @@ pub struct Wv2Engine {
     helpers: HashMap<ProfileKey, profiles::Helper>,
 }
 
-/// At most one `tile.blockedCount` burst per this interval.
-pub const BLOCKED_COUNT_INTERVAL: Duration = Duration::from_millis(500);
-
 /// A requested focus animation that never got a moving frame is dropped after this.
 const FOCUS_ANIM_STALE: Duration = Duration::from_secs(1);
 
@@ -257,7 +224,7 @@ impl Wv2Engine {
             run_id: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis()),
-            resources: resources::Resources::new(cfg.dev),
+            resources: crate::resources::Resources::new(cfg.dev),
             blocker: cfg.blocker,
             widgets: cfg.widgets,
         });
@@ -1316,5 +1283,62 @@ impl Wv2Engine {
     /// Client rect as a RECT (physical px).
     pub fn client_rect(&self) -> RECT {
         RECT { left: 0, top: 0, right: self.client.0 as i32, bottom: self.client.1 as i32 }
+    }
+}
+
+impl crate::host::HostEngine for Wv2Engine {
+    fn dpr(&self) -> f64 {
+        Wv2Engine::dpr(self)
+    }
+    fn create_ui(&mut self) -> Result<()> {
+        Wv2Engine::create_ui(self)
+    }
+    fn post_to_ui(&self, layer: UiLayer, json: &str) -> Result<()> {
+        Wv2Engine::post_to_ui(self, layer, json)
+    }
+    fn focus_ui(&self, layer: UiLayer) -> Result<()> {
+        Wv2Engine::focus_ui(self, layer)
+    }
+    fn set_focus_mode(&mut self, on: bool, animate: Option<(TileId, Duration)>) {
+        Wv2Engine::set_focus_mode(self, on, animate)
+    }
+    fn focus_mode(&self) -> bool {
+        Wv2Engine::focus_mode(self)
+    }
+    fn set_reserved_keys(&self, combos: Vec<crate::keys::Combo>) {
+        Wv2Engine::set_reserved_keys(self, combos)
+    }
+    fn reserved_keys(&self) -> Vec<crate::keys::Combo> {
+        Wv2Engine::reserved_keys(self)
+    }
+    fn media_command(&self, id: &str, play: bool) -> Result<()> {
+        Wv2Engine::media_command(self, id, play)
+    }
+    fn permission_tile(&self, request_id: u64) -> Option<&str> {
+        Wv2Engine::permission_tile(self, request_id)
+    }
+    fn permission_response(&mut self, tile: Option<&str>, request_id: u64, decision: PermissionDecision) -> Result<()> {
+        Wv2Engine::permission_response(self, tile, request_id, decision)
+    }
+    fn profile_op(&mut self, profile_id: Option<&str>, private: bool, op: ProfileOp) {
+        Wv2Engine::profile_op(self, profile_id, private, op)
+    }
+    fn pump(&mut self) -> Vec<HostNotice> {
+        Wv2Engine::pump(self)
+    }
+    fn tick(&mut self) -> Result<()> {
+        Wv2Engine::tick(self)
+    }
+    fn animating(&self) -> bool {
+        Wv2Engine::animating(self)
+    }
+    fn blocked_counts_pending(&self) -> bool {
+        Wv2Engine::blocked_counts_pending(self)
+    }
+    fn flush_blocked_counts(&mut self) -> Vec<HostNotice> {
+        Wv2Engine::flush_blocked_counts(self)
+    }
+    fn shutdown(&mut self) {
+        Wv2Engine::shutdown(self)
     }
 }

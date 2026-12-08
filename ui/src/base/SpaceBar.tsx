@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, FolderInput, Grid2X2, Layers, Trash2 } from 'lucide-react';
-import { DEFAULT_EDIT_GRID, type EditGridConfig } from '../grid/editGridConfig';
-import { recordPanelOrigin, usePresence } from '../theme/motionHooks';
+import { usePresence } from '../theme/motionHooks';
 import type { CardId, Space, SpaceId } from '../types/model';
-import { EditGridPopover } from './EditGridPopover';
 import './base.css';
 import './titleSpaceSwitcher.css';
 
@@ -12,9 +10,10 @@ export interface SpaceBarProps {
   activeSpaceId: SpaceId;
   editMode: boolean;
   selectedCardIds?: CardId[];
-  editGridConfig?: EditGridConfig;
-  accentColor?: string;
-  onUpdateEditGrid?: (patch: Partial<EditGridConfig>) => void;
+  /** The grid menu itself is drawn by the overlay layer (`EditGridMenu`). */
+  gridMenuOpen?: boolean;
+  onOpenGridMenu?: (anchor: DOMRect) => void;
+  onCloseGridMenu?: () => void;
   onExitEditMode: () => void;
   onGroupSelected?: () => void;
   onMoveSelectedToSpace?: (targetSpaceId: SpaceId) => void;
@@ -26,42 +25,22 @@ export function SpaceBar({
   activeSpaceId,
   editMode,
   selectedCardIds = [],
-  editGridConfig,
-  accentColor,
-  onUpdateEditGrid,
+  gridMenuOpen = false,
+  onOpenGridMenu,
+  onCloseGridMenu,
   onExitEditMode,
   onGroupSelected,
   onMoveSelectedToSpace,
   onCloseSelected,
 }: SpaceBarProps) {
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
-  const [gridPopoverOpen, setGridPopoverOpen] = useState(false);
-  const [fallbackGridConfig, setFallbackGridConfig] = useState<EditGridConfig>(DEFAULT_EDIT_GRID);
   const moveMenuRef = useRef<HTMLDivElement | null>(null);
-  const gridPopoverRef = useRef<HTMLDivElement | null>(null);
-  const gridTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const gridAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const sortedSpaces = [...spaces].sort((a, b) => a.order - b.order);
   const otherSpaces = sortedSpaces.filter((s) => s.id !== activeSpaceId);
   const hasMultiSelect = selectedCardIds.length >= 2;
-  const resolvedGridConfig = editGridConfig ?? fallbackGridConfig;
   const movePresence = usePresence(moveMenuOpen, 150);
-
-  const handleEditGridChange = useCallback(
-    (patch: Partial<EditGridConfig>) => {
-      if (onUpdateEditGrid) {
-        onUpdateEditGrid(patch);
-      } else {
-        setFallbackGridConfig((prev) => ({ ...prev, ...patch }));
-      }
-    },
-    [onUpdateEditGrid],
-  );
-
-  const handleCloseGridPopover = useCallback(() => {
-    setGridPopoverOpen(false);
-    gridTriggerRef.current?.focus();
-  }, []);
 
   useEffect(() => {
     if (!hasMultiSelect || !editMode) {
@@ -70,10 +49,8 @@ export function SpaceBar({
   }, [hasMultiSelect, editMode]);
 
   useEffect(() => {
-    if (!editMode) {
-      setGridPopoverOpen(false);
-    }
-  }, [editMode]);
+    if (!editMode && gridMenuOpen) onCloseGridMenu?.();
+  }, [editMode, gridMenuOpen, onCloseGridMenu]);
 
   useEffect(() => {
     if (!moveMenuOpen) return;
@@ -88,16 +65,17 @@ export function SpaceBar({
   }, [moveMenuOpen]);
 
   useEffect(() => {
-    if (!gridPopoverOpen) return;
+    if (!gridMenuOpen) return;
     const handleOutside = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (gridPopoverRef.current && target && !gridPopoverRef.current.contains(target)) {
-        setGridPopoverOpen(false);
-      }
+      const target = event.target as Element | null;
+      if (!target || gridAnchorRef.current?.contains(target)) return;
+      // Browser dev page: the overlay (and so the menu) shares this document.
+      if (target.closest?.('.sl-edit-grid-popover')) return;
+      onCloseGridMenu?.();
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [gridPopoverOpen]);
+  }, [gridMenuOpen, onCloseGridMenu]);
 
   if (!editMode) return null;
 
@@ -134,7 +112,7 @@ export function SpaceBar({
                     aria-haspopup="menu"
                     aria-expanded={moveMenuOpen}
                     onClick={() => {
-                      setGridPopoverOpen(false);
+                      onCloseGridMenu?.();
                       setMoveMenuOpen((prev) => !prev);
                     }}
                   >
@@ -187,36 +165,23 @@ export function SpaceBar({
             </div>
           ) : null}
 
-          <div className="sl-edit-grid-anchor" ref={gridPopoverRef}>
+          <div className="sl-edit-grid-anchor" ref={gridAnchorRef}>
             <button
-              ref={gridTriggerRef}
               type="button"
               className="sl-edit-action-btn sl-edit-grid-trigger"
-              data-active={gridPopoverOpen ? 'true' : undefined}
+              data-active={gridMenuOpen ? 'true' : undefined}
               aria-haspopup="dialog"
-              aria-expanded={gridPopoverOpen}
+              aria-expanded={gridMenuOpen}
               title="Personalizar cuadrícula"
-              onClick={() => {
+              onClick={(event) => {
                 setMoveMenuOpen(false);
-                setGridPopoverOpen((prev) => {
-                  if (!prev) {
-                    recordPanelOrigin('editGrid', gridTriggerRef.current);
-                  }
-                  return !prev;
-                });
+                if (gridMenuOpen) onCloseGridMenu?.();
+                else onOpenGridMenu?.(event.currentTarget.getBoundingClientRect());
               }}
             >
               <Grid2X2 size={13} aria-hidden="true" />
               Cuadrícula
             </button>
-            <EditGridPopover
-              open={gridPopoverOpen}
-              config={resolvedGridConfig}
-              accentColor={accentColor}
-              onChange={handleEditGridChange}
-              onReset={() => handleEditGridChange({ ...DEFAULT_EDIT_GRID })}
-              onClose={handleCloseGridPopover}
-            />
           </div>
 
           <button

@@ -1,18 +1,34 @@
 //! `TileEngine`: the boundary between Starlight and the web engine (PLAN.md §4.2).
 //!
-//! The only implementation today is [`webview2_composition::Wv2Engine`]: every web
-//! tile is a `CoreWebView2CompositionController` whose root visual is a child of a
-//! DirectComposition visual tree owned by [`composition::Compositor`].
+//! Module map:
 //!
-//! Threading: everything runs on the window's UI (STA) thread. WebView2 callbacks
-//! never borrow the engine; they push into an internal queue and wake the shell,
-//! which then calls [`webview2_composition::Wv2Engine::pump`].
+//! | Module                  | Platform | Role                                              |
+//! |-------------------------|----------|---------------------------------------------------|
+//! | [`host`]                | all      | `HostEngine` contract + types shared with the shell |
+//! | [`geometry`], [`keys`], [`policy`], [`resources`], [`paths`] | all | pure logic |
+//! | `composition`, `webview2_composition` | Windows | WebView2 + DirectComposition (`Wv2Engine`) |
+//! | `webkitgtk`             | Linux    | WebKitGTK 6 + GTK 4 (`GtkEngine`)                 |
+//!
+//! Threading: everything runs on the window's UI thread. Engine callbacks never
+//! borrow the engine; they push into an internal queue and wake the shell, which
+//! then calls [`host::HostEngine::pump`].
 
-pub mod composition;
+pub mod cosmetic;
 pub mod geometry;
+pub mod host;
 pub mod keys;
+pub mod paths;
 pub mod policy;
+pub mod resources;
+
+#[cfg(windows)]
+pub mod composition;
+#[cfg(windows)]
 pub mod webview2_composition;
+#[cfg(target_os = "linux")]
+pub mod webkitgtk;
+
+pub use host::{HostEngine, HostNotice, InputTarget};
 
 pub use sl_ipc::{FindResult, Nav, NavAction, PermissionDecision, Rect, TileGeometry, UiLayer};
 
@@ -91,7 +107,7 @@ impl EngineError {
         Self::new(sl_ipc::codes::BAD_PARAMS, message)
     }
     pub fn unsupported(what: &str) -> Self {
-        Self::new(sl_ipc::codes::UNSUPPORTED, format!("{what} no está disponible en este runtime de WebView2"))
+        Self::new(sl_ipc::codes::UNSUPPORTED, format!("{what} no está disponible en este motor web"))
     }
 }
 
@@ -103,6 +119,7 @@ impl std::fmt::Display for EngineError {
 
 impl std::error::Error for EngineError {}
 
+#[cfg(windows)]
 impl From<windows::core::Error> for EngineError {
     /// COM/HRESULT details only go to the log; the UI gets a generic message.
     fn from(e: windows::core::Error) -> Self {

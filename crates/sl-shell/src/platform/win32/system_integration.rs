@@ -38,6 +38,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, w};
 
+pub use crate::launch::{LaunchCommand, MAX_COMMANDS, validate_url};
+#[cfg(test)]
+use crate::launch::MAX_URL;
+
 pub const APP_NAME: &str = "Starlight";
 pub const PROG_ID: &str = "StarlightHTML";
 pub const APP_USER_MODEL_ID: &str = "Starlight.Browser";
@@ -49,19 +53,9 @@ const SINK_CLASS: PCWSTR = w!("StarlightInstanceSink");
 /// `dwData` tag of our `WM_COPYDATA` ("SLCM").
 const COPYDATA_MAGIC: usize = 0x534C_434D;
 const MAX_COPYDATA: usize = 32 * 1024;
-const MAX_COMMANDS: usize = 16;
-const MAX_URL: usize = 8 * 1024;
 const LAUNCHER_EXE: &str = "Starlight.exe";
 
 // ───────────────────────────── command line ─────────────────────────────
-
-/// What a (possibly forwarded) launch asks the running browser to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LaunchCommand {
-    OpenUrl(String),
-    NewCard,
-    PrivateSpace,
-}
 
 #[derive(Debug, PartialEq, Eq)]
 enum Cli {
@@ -109,26 +103,6 @@ fn parse_cli(args: &[String], raw_tail: Option<&str>) -> Cli {
 fn single_argument_tail(raw: &str) -> Option<&str> {
     let i = raw.find(" --single-argument ")?;
     Some(raw[i + " --single-argument ".len()..].trim())
-}
-
-/// Accepts only `http://host…` / `https://host…` (scheme case-insensitive,
-/// lower-cased), no whitespace/control characters, no userinfo, bounded length.
-/// Surrounding quotes are stripped. The bridge validates again on `tile.create`.
-pub fn validate_url(s: &str) -> Option<String> {
-    let s = s.trim().trim_matches('"').trim();
-    if s.is_empty() || s.len() > MAX_URL || s.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return None;
-    }
-    let (scheme, rest) = s.split_once("://")?;
-    let scheme = scheme.to_ascii_lowercase();
-    if scheme != "http" && scheme != "https" {
-        return None;
-    }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if authority.is_empty() || authority.contains('@') || authority.contains('\\') {
-        return None;
-    }
-    Some(format!("{scheme}://{rest}"))
 }
 
 /// Wire format inside `WM_COPYDATA`: UTF-8, one command per line
@@ -548,7 +522,7 @@ unsafe extern "system" fn sink_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
 
 fn bring_main_window_forward() {
     unsafe {
-        if let Ok(main) = FindWindowW(crate::window::CLASS_NAME, PCWSTR::null()) {
+        if let Ok(main) = FindWindowW(super::window::CLASS_NAME, PCWSTR::null()) {
             if IsIconic(main).as_bool() {
                 let _ = ShowWindow(main, SW_RESTORE);
             }

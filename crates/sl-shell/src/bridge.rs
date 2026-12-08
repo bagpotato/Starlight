@@ -13,24 +13,19 @@ use std::time::Duration;
 
 use serde_json::Value;
 use sl_core::{PermissionDecision as CoreDecision, Transition};
-use sl_engine::webview2_composition::{InputTarget, Wv2Engine};
-use sl_engine::{FindQuery, TileEngine, TileOpts};
+use sl_engine::host::{ClearKinds, ProfileOp};
+#[allow(unused_imports)] // on Windows the inherent methods of `Wv2Engine` shadow the trait
+use sl_engine::HostEngine;
+use sl_engine::{FindQuery, InputTarget, TileEngine, TileOpts};
 use sl_ipc::{
     Event, HostToUi, Method, Nav, NavAction, PermissionDecision, RpcError, RpcResult, SessionRestored, StoreBroadcast,
     StoreMethod, TilePermission, UiLayer, UiToHost, codes,
 };
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, HTCAPTION, PostMessageW, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, WM_CLOSE, WM_NCLBUTTONDOWN,
-    WM_SYSCOMMAND,
-};
 
 use crate::adblock_host::{self, ALLOWLIST_KEY, AdblockPrefs, ENABLED_KEY};
-use crate::input::Router;
+use crate::platform::{Engine, Router, Waker, Window};
 use crate::store_host::{Done, Job, SessionTile, StoreService, TileOwner};
-use sl_engine::webview2_composition::{ClearKinds, ProfileOp};
 use crate::widget_host::{AudioEntry, WDone, WidgetService, is_host_setting};
-use crate::window;
 
 /// Max messages buffered per layer before it says `ready`.
 const MAX_PENDING: usize = 2000;
@@ -93,7 +88,7 @@ struct PickerReply {
 struct Followup {
     tx: Option<std::sync::mpsc::Sender<Job>>,
     outbox: Outbox,
-    hwnd: isize,
+    waker: Option<Waker>,
     layer: UiLayer,
     id: u64,
 }
@@ -105,8 +100,8 @@ impl Followup {
             Err(e) => RpcResult::err(self.id, e),
         };
         self.outbox.borrow_mut().push((self.layer, res));
-        if self.hwnd != 0 {
-            crate::app::wake(HWND(self.hwnd as *mut _));
+        if let Some(w) = &self.waker {
+            w.wake();
         }
     }
 
@@ -169,11 +164,11 @@ impl Bridge {
         }
     }
 
-    fn followup(&self, hwnd: HWND, layer: UiLayer, id: u64) -> Followup {
+    fn followup(&self, win: &Window, layer: UiLayer, id: u64) -> Followup {
         Followup {
             tx: self.store.as_ref().and_then(StoreService::sender),
             outbox: self.outbox.clone(),
-            hwnd: hwnd.0 as isize,
+            waker: Some(win.waker()),
             layer,
             id,
         }
@@ -185,7 +180,7 @@ impl Bridge {
         self.tiles.get(tile).map(|m| m.owner.clone())
     }
 
-    fn send(&mut self, engine: &Wv2Engine, layer: UiLayer, msg: &HostToUi) {
+    fn send(&mut self, engine: &Engine, layer: UiLayer, msg: &HostToUi) {
         let json = sl_ipc::to_json(msg);
         let i = idx(layer);
         if !self.ready[i] {
@@ -200,7 +195,7 @@ impl Bridge {
         }
     }
 
-    pub fn broadcast(&mut self, engine: &Wv2Engine, event: Event) {
+    pub fn broadcast(&mut self, engine: &Engine, event: Event) {
         match &event {
             Event::TileTitle(t) => tracing::info!(tile = %t.id, title = %t.title, "evento tile.title"),
             Event::TileLoadState(s) if s.state == sl_ipc::LoadState::Complete => {
@@ -220,7 +215,7 @@ impl Bridge {
         }
     }
 
-    pub fn flush_outbox(&mut self, engine: &Wv2Engine) {
+    pub fn flush_outbox(&mut self, engine: &Engine) {
         let items: Vec<_> = self.outbox.borrow_mut().drain(..).collect();
         for (layer, r) in items {
             self.send(engine, layer, &HostToUi::Result(r));
@@ -266,7 +261,7 @@ impl Bridge {
     /// A contract event from the engine: update what the shell tracks, persist
     /// what must be persisted, and broadcast (permissions may be answered from
     /// the store first).
-    pub fn on_event(&mut self, engine: &mut Wv2Engine, event: Event) {
+    pub fn on_event(&mut self, engine: &mut Engine, event: Event) {
         self.track_audio(&event);
         match &event {
             Event::TileUrl(u) => {
@@ -339,7 +334,7 @@ impl Bridge {
     }
 
     /// Results and events of the widget worker.
-    pub fn on_widget_done(&mut self, engine: &mut Wv2Engine, done: WDone) {
+    pub fn on_widget_done(&mut self, engine: &mut Engine, done: WDone) {
         match done {
             WDone::Reply { layer, id, result } => {
                 let r = match result {
@@ -413,7 +408,7 @@ impl Bridge {
     }
 
     /// Results of the store thread.
-    pub fn on_store_done(&mut self, hwnd: HWND, engine: &mut Wv2Engine, done: Done) {
+    pub fn on_store_done(&mut self, win: &Window, engine: &mut Engine, done: Done) {
         match done {
             Done::Reply { layer, id, result } => {
                 let r = match result {
@@ -441,7 +436,7 @@ impl Bridge {
             }
             Done::ExtensionReady { layer, id, profile, folder } => {
                 // Step 2 of `extensions.install`: WebView2 loads the copy, then sl-core records it.
-                let f = self.followup(hwnd, layer, id);
+                let f = self.followup(win, layer, id);
                 let (p, folder2) = (profile.clone(), folder.clone());
                 let op = ProfileOp::AddExtension {
                     folder,
@@ -505,8 +500,8 @@ impl Bridge {
 
     pub fn on_ui_message(
         &mut self,
-        hwnd: HWND,
-        engine: &mut Wv2Engine,
+        win: &Window,
+        engine: &mut Engine,
         router: &mut Router,
         layer: UiLayer,
         json: &str,
@@ -540,7 +535,7 @@ impl Bridge {
                 if layer == UiLayer::Overlay {
                     match sl_ipc::validate_hit_regions(&h.rects) {
                         Ok(()) => {
-                            window::set_overlay_regions(&h.rects);
+                            win.set_overlay_regions(&h.rects);
                             router.set_overlay_regions(h.rects);
                         }
                         Err(e) => tracing::warn!("hitRegions rechazadas: {e}"),
@@ -565,7 +560,7 @@ impl Bridge {
             }
             UiToHost::Call(c) => {
                 let (reply, effect) = match Method::parse(&c.method, c.params) {
-                    Ok(m) => self.dispatch(hwnd, engine, router, layer, c.id, m),
+                    Ok(m) => self.dispatch(win, engine, router, layer, c.id, m),
                     Err(e) => (Some(Err(e)), Effect::None),
                 };
                 if let Some(r) = reply {
@@ -586,17 +581,14 @@ impl Bridge {
     /// Returns `None` when the reply will be sent later (outbox / store thread).
     fn dispatch(
         &mut self,
-        hwnd: HWND,
-        engine: &mut Wv2Engine,
+        win: &Window,
+        engine: &mut Engine,
         router: &mut Router,
         layer: UiLayer,
         id: u64,
         m: Method,
     ) -> (Option<Result<Value, RpcError>>, Effect) {
         let null = |r: sl_engine::Result<()>| Some(r.map(|_| Value::Null).map_err(RpcError::from));
-        let post = |msg: u32, wp: usize| unsafe {
-            let _ = PostMessageW(Some(hwnd), msg, WPARAM(wp), LPARAM(0));
-        };
         if !matches!(m, Method::Store(_)) && !sl_ipc::call_allowed(layer, &m) {
             tracing::warn!(?layer, method = m.name(), "método no permitido para esta capa");
             return (Some(Err(RpcError::new(codes::FORBIDDEN, "método no permitido para esta capa"))), Effect::None);
@@ -662,7 +654,7 @@ impl Bridge {
             Method::TileSetZoom(p) => (null(engine.set_zoom(&p.id, p.factor)), Effect::None),
             Method::TileFind(p) => {
                 let outbox = self.outbox.clone();
-                let wake = hwnd;
+                let wake = win.waker();
                 let q = FindQuery { query: p.query, forward: p.forward.unwrap_or(true), match_case: p.match_case.unwrap_or(false) };
                 let r = engine.find(
                     &p.id,
@@ -673,7 +665,7 @@ impl Bridge {
                             Err(e) => RpcResult::err(id, e.into()),
                         };
                         outbox.borrow_mut().push((layer, res));
-                        crate::app::wake(wake);
+                        wake.wake();
                     }),
                 );
                 (r.err().map(|e| Err(e.into())), Effect::None)
@@ -696,7 +688,7 @@ impl Bridge {
             }
             Method::TileSnapshot(p) => {
                 let outbox = self.outbox.clone();
-                let wake = hwnd;
+                let wake = win.waker();
                 let r = engine.snapshot(
                     &p.id,
                     Box::new(move |r| {
@@ -705,7 +697,7 @@ impl Bridge {
                             Err(e) => RpcResult::err(id, e.into()),
                         };
                         outbox.borrow_mut().push((layer, res));
-                        crate::app::wake(wake);
+                        wake.wake();
                     }),
                 );
                 (r.err().map(|e| Err(e.into())), Effect::None)
@@ -748,16 +740,15 @@ impl Bridge {
                 (Some(Ok(Value::Null)), Effect::None)
             }
             Method::WindowMinimize(_) => {
-                post(WM_SYSCOMMAND, SC_MINIMIZE as usize);
+                win.minimize();
                 (Some(Ok(Value::Null)), Effect::None)
             }
             Method::WindowMaximize(_) => {
-                let sc = if window::is_maximized(hwnd) { SC_RESTORE } else { SC_MAXIMIZE };
-                post(WM_SYSCOMMAND, sc as usize);
+                win.toggle_maximize();
                 (Some(Ok(Value::Null)), Effect::None)
             }
             Method::WindowClose(_) => {
-                post(WM_CLOSE, 0);
+                win.close();
                 (Some(Ok(Value::Null)), Effect::None)
             }
             Method::WindowStartDrag(_) => (Some(Ok(Value::Null)), Effect::StartDrag),
@@ -767,7 +758,7 @@ impl Bridge {
                 {
                     return (Some(Err(RpcError::new(codes::BAD_PARAMS, e.to_string()))), Effect::None);
                 }
-                window::set_caption_buttons(p.maximize);
+                win.set_caption_buttons(p.maximize);
                 (Some(Ok(Value::Null)), Effect::None)
             }
             Method::Store(m) => (self.dispatch_store(engine, layer, id, m), Effect::None),
@@ -778,8 +769,8 @@ impl Bridge {
             | Method::ExtensionsRemove(_)
             | Method::ProfilesDelete(_)
             | Method::ProfilesClearData(_)) => {
-                let f = self.followup(hwnd, layer, id);
-                (self.dispatch_browser(hwnd, engine, router, f, m), Effect::None)
+                let f = self.followup(win, layer, id);
+                (self.dispatch_browser(win, engine, router, f, m), Effect::None)
             }
             m @ (Method::WidgetOpen(_)
             | Method::WidgetsCard(_)
@@ -814,9 +805,9 @@ impl Bridge {
             | Method::AdblockDisallowSite(_)) => (Some(self.adblock(m)), Effect::None),
             m @ (Method::ImportDetectBrowsers(_) | Method::ImportRun(_) | Method::ImportCancel(_)) => {
                 let store = self.store.as_ref().map(StoreService::shared);
-                let raw = hwnd.0 as isize;
+                let w = win.waker();
                 let wake = Arc::new(move || {
-                    crate::app::wake(HWND(raw as *mut _));
+                    w.wake();
                 });
                 (self.imports.dispatch(layer, id, m, store, wake), Effect::None)
             }
@@ -827,8 +818,8 @@ impl Bridge {
     /// records it and replies. Returns `Some` when the reply is immediate.
     fn dispatch_browser(
         &mut self,
-        hwnd: HWND,
-        engine: &mut Wv2Engine,
+        win: &Window,
+        engine: &mut Engine,
         router: &mut Router,
         f: Followup,
         m: Method,
@@ -857,12 +848,12 @@ impl Bridge {
                         let _ = tx.send(Job::ExtensionInspect { layer: f.layer, id: f.id, path });
                     }
                     None => {
-                        let owner = hwnd.0 as isize;
+                        let owner = win.picker_owner();
                         let f = (f.layer, f.id);
                         let f = PickerReply { layer: f.0, id: f.1 };
                         let spawned = std::thread::Builder::new().name("sl-picker".into()).spawn(move || {
                             let title = "Cargar extensión descomprimida (carpeta con manifest.json)";
-                            match crate::picker::pick_titled(owner, true, title) {
+                            match crate::platform::picker::pick_titled(owner, true, title) {
                                 Some(path) => {
                                     let path = path.to_string_lossy().into_owned();
                                     let _ = tx.send(Job::ExtensionInspect { layer: f.layer, id: f.id, path });
@@ -926,7 +917,7 @@ impl Bridge {
                 if p.id == sl_core::DEFAULT_PROFILE_ID {
                     return Some(Err(RpcError::new("invalidInput", "el perfil predeterminado no se puede borrar")));
                 }
-                let key = match Wv2Engine::profile_key(Some(&p.id), false) {
+                let key = match sl_engine::host::profile_key(Some(&p.id), false) {
                     Ok(k) => k,
                     Err(e) => return Some(Err(e.into())),
                 };
@@ -1009,7 +1000,7 @@ impl Bridge {
 
     fn dispatch_store(
         &mut self,
-        engine: &mut Wv2Engine,
+        engine: &mut Engine,
         layer: UiLayer,
         id: u64,
         m: StoreMethod,
@@ -1129,19 +1120,6 @@ fn is_forbidden_store_mutation(m: &StoreMethod) -> bool {
             | StoreMethod::ExtensionsRemove(_)
             | StoreMethod::ProfilesDelete(_)
     )
-}
-
-/// Enters the system move loop as if the caption had been pressed.
-pub fn start_window_drag(hwnd: HWND, engine: &mut Wv2Engine, router: &mut Router) {
-    router.cancel_gesture(engine);
-    let mut pt = Default::default();
-    unsafe {
-        if GetCursorPos(&mut pt).is_err() {
-            return;
-        }
-        let lp = ((pt.y as u32 & 0xFFFF) << 16) | (pt.x as u32 & 0xFFFF);
-        let _ = PostMessageW(Some(hwnd), WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), LPARAM(lp as isize));
-    }
 }
 
 #[cfg(test)]

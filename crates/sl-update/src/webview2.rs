@@ -6,6 +6,7 @@
 pub const BOOTSTRAPPER_URL: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
 /// Edge Update client GUID of the WebView2 Evergreen runtime.
+#[cfg(windows)]
 const CLIENT_KEY: &str = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
 
 /// Installed runtime version (`pv`), or `None` if missing. Checks per-machine

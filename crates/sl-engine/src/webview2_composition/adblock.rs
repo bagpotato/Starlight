@@ -62,16 +62,7 @@ pub fn decode_data_url(url: &str) -> Option<(String, Vec<u8>)> {
     Some((mime.to_ascii_lowercase(), body))
 }
 
-/// The cosmetic-filter script: inserts one `<style>` (once per document). `css` is embedded
-/// as a JSON string, so no character of it can end the literal or the script.
-pub fn cosmetic_script(css: &str) -> String {
-    let lit = serde_json::to_string(css).unwrap_or_else(|_| "\"\"".to_owned());
-    format!(
-        "(()=>{{try{{const d=document;if(d.querySelector('style[data-sl-cosmetic]'))return;\
-const s=d.createElement('style');s.setAttribute('data-sl-cosmetic','');s.textContent={lit};\
-(d.head||d.documentElement).appendChild(s);}}catch(_){{}}}})();"
-    )
-}
+pub use crate::cosmetic::cosmetic_script;
 
 impl TileCtx {
     /// A top-level navigation to `uri` was allowed: new page, new stats, new cosmetic CSS.

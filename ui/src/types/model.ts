@@ -247,7 +247,9 @@ export type OverlayPanel =
   /** "Nuevo espacio" dialog (name + profile). */
   | 'newSpace'
   /** Confirmation before closing (wiping) the active private space. */
-  | 'closePrivate';
+  | 'closePrivate'
+  /** Edit-mode grid menu, anchored to its button (must paint above web tiles). */
+  | 'editGrid';
 
 export type SettingsTab =
   | 'apariencia'

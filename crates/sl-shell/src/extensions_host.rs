@@ -350,7 +350,13 @@ pub const PENDING_WIPE_KEY: &str = "sl.profiles.pendingWipe";
 
 /// Folders a WebView2 profile may use inside `<udf>\EBWebView` (`WV2Profile_<name>`; the
 /// runtime lowercases some names).
+///
+/// On Linux `udf` is `<data>/web` and a profile is the folder `<udf>/<name>` (WebKit
+/// network session data + cache).
 pub fn profile_data_dirs(udf: &Path, profile_name: &str) -> Vec<PathBuf> {
+    if cfg!(not(windows)) {
+        return vec![udf.join(profile_name)];
+    }
     let base = udf.join("EBWebView");
     let mut v = vec![base.join(format!("WV2Profile_{profile_name}"))];
     let lower = base.join(format!("WV2Profile_{}", profile_name.to_ascii_lowercase()));
@@ -543,9 +549,9 @@ mod tests {
     #[test]
     fn profile_wipe_only_touches_our_profiles() {
         let udf = tmp("udf");
-        let mine = udf.join("EBWebView").join("WV2Profile_p-1234");
-        let default = udf.join("EBWebView").join("Default");
-        let ui = udf.join("EBWebView").join("WV2Profile_starlight-ui");
+        let mine = profile_data_dirs(&udf, "p-1234").remove(0);
+        let default = profile_data_dirs(&udf, "Default").remove(0);
+        let ui = profile_data_dirs(&udf, "starlight-ui").remove(0);
         for d in [&mine, &default, &ui] {
             std::fs::create_dir_all(d.join("Cookies")).unwrap();
         }

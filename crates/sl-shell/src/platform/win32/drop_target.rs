@@ -17,7 +17,7 @@ struct DropTarget;
 /// Runs one drag step against the app; `None` when the app is busy (re-entrancy).
 fn step(op: DragOp, data: Option<&IDataObject>, keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) {
     let mut e = if effect.is_null() { DROPEFFECT_NONE.0 } else { unsafe { (*effect).0 } };
-    let ok = crate::app::with_app(|app| app.drag(op, data, keys.0, (pt.x, pt.y), &mut e)).is_some();
+    let ok = super::app::with_app(|app| app.drag(op, data, keys.0, (pt.x, pt.y), &mut e)).is_some();
     if !effect.is_null() {
         unsafe { *effect = if ok { DROPEFFECT(e) } else { DROPEFFECT_NONE } };
     }
@@ -34,7 +34,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
     }
     fn DragLeave(&self) -> Result<()> {
         let mut e = 0;
-        crate::app::with_app(|app| app.drag(DragOp::Leave, None, 0, (0, 0), &mut e));
+        super::app::with_app(|app| app.drag(DragOp::Leave, None, 0, (0, 0), &mut e));
         Ok(())
     }
     fn Drop(&self, data: Ref<IDataObject>, keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {

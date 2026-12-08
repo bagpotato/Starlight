@@ -25,13 +25,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::adblock_host::{self, AdblockPrefs};
-use crate::bridge::{self, Bridge, Effect};
+use crate::Flags;
+use crate::bridge::{Bridge, Effect};
 use crate::widget_host::WidgetService;
 use crate::demo::Demo;
-use crate::input::{self, Router, WM_MOUSELEAVE};
-use crate::pacing::Pacer;
+use super::input::{self, Router, WM_MOUSELEAVE};
+use super::pacing::Pacer;
 use crate::store_host::{self, Job, StoreService};
-use crate::{drop_target, uia, window};
+use super::{drop_target, uia, window};
 
 pub const WM_APP_WAKE: u32 = WM_APP + 1;
 pub const WM_APP_RELAYOUT: u32 = WM_APP + 2;
@@ -62,13 +63,8 @@ thread_local! {
 /// Installs the consumer of forwarded launch commands (after `App::install`).
 pub fn install_launch_handler(hwnd: HWND) {
     let raw = hwnd.0 as isize;
-    crate::system_integration::set_command_handler(move |cmd| {
-        use crate::system_integration::LaunchCommand as L;
-        let launch = match cmd {
-            L::OpenUrl(url) => sl_ipc::ShellLaunch::OpenUrl { url },
-            L::NewCard => sl_ipc::ShellLaunch::NewCard,
-            L::PrivateSpace => sl_ipc::ShellLaunch::PrivateSpace,
-        };
+    super::system_integration::set_command_handler(move |cmd| {
+        let launch = cmd.to_ipc();
         LAUNCHES.with(|l| {
             let mut l = l.borrow_mut();
             if l.len() < 64 {
@@ -95,13 +91,6 @@ pub fn wake(hwnd: HWND) -> bool {
 /// Runs `f` on the app unless it is already borrowed (re-entrant call).
 pub fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     APP.with(|a| a.try_borrow_mut().ok().and_then(|mut g| g.as_mut().map(f)))
-}
-
-pub struct Flags {
-    pub dev: bool,
-    pub demo: bool,
-    pub demo_focus: bool,
-    pub exit_after_secs: Option<u64>,
 }
 
 pub struct App {
@@ -288,9 +277,10 @@ impl App {
                     self.bridge.on_event(&mut self.engine, e)
                 }
                 HostNotice::UiMessage { layer, json } => {
-                    let effect = self.bridge.on_ui_message(self.hwnd, &mut self.engine, &mut self.router, layer, &json);
+                    let win = super::Window(self.hwnd);
+                    let effect = self.bridge.on_ui_message(&win, &mut self.engine, &mut self.router, layer, &json);
                     if let Effect::StartDrag = effect {
-                        bridge::start_window_drag(self.hwnd, &mut self.engine, &mut self.router);
+                        win.start_drag(&mut self.engine, &mut self.router);
                     }
                 }
                 HostNotice::CursorChanged(t) => {
@@ -308,7 +298,7 @@ impl App {
     fn pump_store(&mut self) {
         let done = self.bridge.store.as_ref().map(StoreService::drain).unwrap_or_default();
         for d in done {
-            self.bridge.on_store_done(self.hwnd, &mut self.engine, d);
+            self.bridge.on_store_done(&super::Window(self.hwnd), &mut self.engine, d);
         }
         let done = self.bridge.widgets.as_ref().map(WidgetService::drain).unwrap_or_default();
         for d in done {

@@ -60,6 +60,11 @@ export function BaseApp() {
   const keyboardFocusCardId = useStarlightStore((s) => s.keyboardFocusCardId);
   const leftRailOpen = useStarlightStore((s) => s.leftRailOpen);
   const activeOverlay = useStarlightStore((s) => s.activeOverlay);
+  const openEditGrid = useStarlightStore((s) => s.openEditGrid);
+  const closeGridMenu = useCallback(() => {
+    const state = useStarlightStore.getState();
+    if (state.activeOverlay === 'editGrid') state.setActiveOverlay(null);
+  }, []);
   const permissionRequest = useStarlightStore((s) => s.permissionRequest);
 
   const hydrate = useStarlightStore((s) => s.hydrate);
@@ -85,7 +90,6 @@ export function BaseApp() {
   const updateWebTileRuntime = useStarlightStore((s) => s.updateWebTileRuntime);
   const setEditMode = useStarlightStore((s) => s.setEditMode);
   const toggleEditMode = useStarlightStore((s) => s.toggleEditMode);
-  const updateSettings = useStarlightStore((s) => s.updateSettings);
   const setSelectedCards = useStarlightStore((s) => s.setSelectedCards);
   const toggleSelectCard = useStarlightStore((s) => s.toggleSelectCard);
   const setFocusedCard = useStarlightStore((s) => s.setFocusedCard);
@@ -692,15 +696,11 @@ export function BaseApp() {
             activeSpaceId={activeSpace.id}
             editMode={editMode}
             selectedCardIds={selectedCardIds}
-            editGridConfig={{
-              editGridStyle: settings.editGridStyle,
-              editGridDotSize: settings.editGridDotSize,
-              editGridOpacity: settings.editGridOpacity,
-              editGridColor: settings.editGridColor,
-              editGridWave: settings.editGridWave,
-            }}
-            accentColor={activeSpace.accent || settings.accent}
-            onUpdateEditGrid={(patch) => updateSettings(patch)}
+            gridMenuOpen={activeOverlay === 'editGrid'}
+            onOpenGridMenu={({ left, top, width, height }) =>
+              openEditGrid({ left, top, width, height })
+            }
+            onCloseGridMenu={closeGridMenu}
             onExitEditMode={() => setEditMode(false)}
             onGroupSelected={() => {
               groupSelectedCards();

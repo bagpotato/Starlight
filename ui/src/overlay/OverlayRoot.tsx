@@ -7,6 +7,7 @@ import { WidgetGallery } from '../widgets/WidgetGallery';
 import { BrowserPanels } from './BrowserPanels';
 import { CommandPalette } from './CommandPalette';
 import { ContextMenu } from './ContextMenu';
+import { EditGridMenu } from './EditGridMenu';
 import { FirstRunTour } from './FirstRunTour';
 import { FindBar } from './FindBar';
 import { ClosePrivateDialog, NewSpaceDialog } from './SpaceDialogs';
@@ -238,6 +239,7 @@ export function OverlayRoot({ standalone = false, onAddWidget }: OverlayRootProp
       {activeOverlay === 'find' && <FindBar />}
       {activeOverlay === 'newSpace' && <NewSpaceDialog />}
       {activeOverlay === 'closePrivate' && <ClosePrivateDialog />}
+      <EditGridMenu />
       {contextMenu !== null && <ContextMenu />}
       {permissionRequest !== null && <PermissionDialog />}
       {toasts.length > 0 && <ToastStack />}

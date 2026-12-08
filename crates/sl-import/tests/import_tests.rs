@@ -6,7 +6,7 @@ use serde_json::json;
 use sl_core::{BookmarkKind, BookmarkNode, DEFAULT_PROFILE_ID, HistoryQuery, Store, Transition};
 use sl_import::{
     BrowserKind, BrowserProfile, CHROMIUM_EPOCH_OFFSET_US, ImportControl, ImportError, ImportOptions,
-    ImportProgress, ImportScope, ImportStage, chromium_us_to_unix_ms, detect_browsers_in, firefox_us_to_unix_ms,
+    ImportProgress, ImportScope, ImportStage, chromium_us_to_unix_ms, detect_browsers_in, detect_browsers_unix, firefox_us_to_unix_ms,
     import_profile, import_profile_with,
 };
 
@@ -819,4 +819,30 @@ fn transition_mappings_cover_chromium_qualifiers_and_firefox_reload() {
     assert_eq!(find("https://generated.example/"), Transition::Generated);
     assert_eq!(find("https://autotoplevel.example/"), Transition::Other);
     assert_eq!(find("https://ff-reload.example/"), Transition::Reload);
+}
+
+#[test]
+fn detects_linux_layout_with_flatpak_firefox() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    let config = home.join(".config");
+    let chrome = config.join("google-chrome");
+    fs::create_dir_all(chrome.join("Default")).unwrap();
+    fs::write(
+        chrome.join("Local State"),
+        json!({ "profile": { "info_cache": { "Default": { "name": "Linux" } } } }).to_string(),
+    )
+    .unwrap();
+    fs::write(chrome.join("Default/Bookmarks"), "{}").unwrap();
+
+    let ff = home.join(".var/app/org.mozilla.firefox/.mozilla/firefox");
+    fs::create_dir_all(ff.join("x.default")).unwrap();
+    fs::write(ff.join("x.default/places.sqlite"), "").unwrap();
+    fs::write(ff.join("profiles.ini"), "[Profile0]\nName=flat\nIsRelative=1\nPath=x.default\n").unwrap();
+
+    let detected = detect_browsers_unix(Some(&home), Some(&config));
+    assert!(detected.iter().any(|p| p.browser == BrowserKind::Chrome && p.display_name == "Linux" && p.has_bookmarks));
+    assert!(detected.iter().any(|p| p.browser == BrowserKind::Firefox && p.display_name == "flat"));
+    assert!(!detected.iter().any(|p| p.browser == BrowserKind::Edge));
+    assert!(detect_browsers_unix(None, None).is_empty());
 }

@@ -51,7 +51,7 @@ The promotional website lives on its own branch: [`website`](https://github.com/
 
 ## Requirements
 
-- **OS**: Windows 10 (22H2 or later) or Windows 11 (x64).
+- **OS**: Windows 10 (22H2 or later) or Windows 11 (x64), or **Linux** (GTK 4.12+ and WebKitGTK 6.0 / 2.42+; see [Linux](#linux)).
 - **Rust** stable with MSVC toolchain (Visual Studio Build Tools + Windows 10/11 SDK with `rc.exe`).
 - **Node.js** (v20+) and **npm**.
 - **WebView2 Runtime** (Evergreen; preinstalled on Windows 11).
@@ -125,6 +125,30 @@ Outputs under `installer\out\`:
 - `Starlight-<version>-setup.exe` (per-user installer when `makensis` is available)
 
 > **Update signing keys:** the keys under `installer/keys/` are for local development only. For public releases, generate an Ed25519 keypair **offline** (`cargo run -p sl-update --example sign-feed -- keygen <dir>`) and point `STARLIGHT_UPDATE_PUBLIC_KEY` to your production public key at build time.
+
+---
+
+## Linux
+
+Starlight runs on Linux with the same UI, bridge, store and widgets; only the platform layer changes:
+
+| Layer | Windows | Linux |
+|---|---|---|
+| Web engine (`sl-engine`) | `webview2_composition` (WebView2 + DirectComposition) | `webkitgtk` (WebKitGTK 6 + GTK 4) |
+| Shell platform (`sl-shell/src/platform`) | `win32` (window, input routing, jump lists, registry) | `linux` (`gtk::Application`, CSD window, `/proc` metrics) |
+| Data folder | `%LOCALAPPDATA%\Starlight` | `$XDG_DATA_HOME/starlight` (`~/.local/share/starlight`) |
+| Single instance / `starlight <url>` | named mutex + `WM_COPYDATA` | `gtk::Application` over D-Bus |
+| Updates | `sl-update` launcher | the package manager |
+
+Not available on Linux yet: browser extensions, widget geolocation, network-level ad blocking (cosmetic filtering works), Snap Layouts.
+
+**Dependencies** — Debian/Ubuntu: `sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`; Fedora: `sudo dnf install gtk4-devel webkitgtk6.0-devel`; Arch: `sudo pacman -S gtk4 webkitgtk-6.0`; NixOS: `nix-shell` (uses `shell.nix`).
+
+```bash
+npm --prefix ui ci && npm --prefix ui run build
+cargo run -p sl-shell                      # STARLIGHT_DEV=1 for the Vite dev server
+packaging/linux/install.sh                 # build + install into ~/.local (menu entry and icon included)
+```
 
 ---
 
