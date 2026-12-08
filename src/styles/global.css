@@ -724,6 +724,7 @@ kbd {
 
 /* Download band */
 .band {
+  padding-top: clamp(24px, 4vw, 48px);
   padding-bottom: clamp(72px, 10vw, 128px);
 }
 

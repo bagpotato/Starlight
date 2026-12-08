@@ -1,4 +1,5 @@
-import { Download, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { DownloadPicker } from './DownloadPicker';
 import { TYPE_GARDEN_URL } from '../garden/starVids';
 import { BrandMark } from './BrandMark';
 
@@ -54,7 +55,7 @@ export function Steps() {
 }
 
 const WIDGETS = [
-  { name: 'System Monitor', does: 'Live CPU %, logical core count, and physical RAM usage on Windows.', asks: 'system (Win32 metrics).' },
+  { name: 'System Monitor', does: 'Live CPU %, logical core count, and physical RAM usage.', asks: 'system (CPU and memory).' },
   { name: 'Weather', does: 'Current temperature and 3-day forecast with smart caching.', asks: 'Network (Open-Meteo) & optional location.' },
   { name: 'Music', does: 'Pause or mute any card playing audio without switching spaces.', asks: 'audio (tab playback control).' },
   { name: 'Downloads', does: 'Live progress and one-click access to your latest files.', asks: 'downloads.' },
@@ -108,12 +109,12 @@ const INSIDE = [
     text: 'Eleven floral scenes with stems, butterflies, and stars inspired by Type Garden that dye the entire browser palette while keeping the installer at 10.6 MB.',
   },
   {
-    term: 'Real Win32 telemetry in System Monitor',
-    text: 'The System Monitor widget reads GetSystemTimes and GlobalMemoryStatusEx through Rust’s system permission—never fabricated demo numbers.',
+    term: 'Real readings in System Monitor',
+    text: 'The widget reads your actual CPU and memory (Win32 on Windows, /proc on Linux) through the system permission.',
   },
   {
-    term: 'WebView2 + DirectComposition engine',
-    text: 'Uses the WebView2 runtime already built into Windows and clips every web card on GPU with hardware rounded corners at 60 fps.',
+    term: 'The web engine your system already has',
+    text: 'WebView2 with DirectComposition on Windows, WebKitGTK 6 with GTK 4 on Linux. Every web card is a real page.',
   },
   {
     term: 'Your data & isolated private spaces',
@@ -125,7 +126,7 @@ const INSIDE = [
   },
   {
     term: 'Ed25519 signed updates',
-    text: 'Verified with Ed25519 signatures and SHA-256 checksums before installation, with automatic rollback if a release fails to launch.',
+    text: 'On Windows, verified with Ed25519 signatures and SHA-256 checksums before installation, with automatic rollback if a release fails to launch. On Linux you update by running the install script again.',
   },
 ];
 
@@ -134,10 +135,10 @@ export function Inside() {
     <section id="por-dentro" className="section">
       <div className="wrap inside">
         <div className="inside-head">
-          <h1 className="h2">Under the hood, built for Windows.</h1>
+          <h1 className="h2">Under the hood, written in Rust.</h1>
           <p className="lead">
-            Starlight is written in Rust over native Windows 11 APIs: Mica backdrop, Snap Layouts,
-            and Windows Narrator work like any first-party system app.
+            The interface, storage and widgets are shared. Only a thin platform layer differs between
+            Windows and Linux.
           </p>
         </div>
         <dl className="inside-list">
@@ -153,7 +154,7 @@ export function Inside() {
   );
 }
 
-export function DownloadBand({ onOpenDownload }) {
+export function DownloadBand() {
   return (
     <section className="band" aria-labelledby="band-title">
       <div className="wrap band-inner">
@@ -178,13 +179,9 @@ export function DownloadBand({ onOpenDownload }) {
             Build your first grid today.
           </h1>
           <p className="lead">
-            Installs per-user without admin privileges and uninstalls cleanly from Windows Settings,
-            just like any native app.
+            Install it on Windows, or build it on Linux with one script.
           </p>
-          <button type="button" className="btn btn--primary btn--large" onClick={onOpenDownload}>
-            <Download size={20} aria-hidden="true" />
-            Download Starlight 2.0
-          </button>
+          <DownloadPicker />
         </div>
       </div>
     </section>
@@ -199,7 +196,7 @@ export function Footer() {
           <BrandMark size={18} />
           Starlight
         </span>
-        <span>A spatial Windows browser in Liquid Glass &amp; living gardens.</span>
+        <span>A spatial browser for Windows and Linux, in Liquid Glass &amp; living gardens.</span>
         <a href={TYPE_GARDEN_URL} target="_blank" rel="noopener noreferrer">
           Flowers inspired by Type Garden <ExternalLink size={12} style={{ verticalAlign: 'middle' }} aria-hidden="true" />
         </a>

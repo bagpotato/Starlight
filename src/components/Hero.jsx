@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { GardenBackground } from './GardenBackground';
 import { GardenBar } from './GardenBar';
 import { HeroTitle } from './HeroTitle';
+import { detectPlatform } from '../utils/platform';
 
 const MemoTitle = memo(HeroTitle);
 
@@ -15,7 +16,7 @@ export function Hero({ onOpenDownload, gardenId, gardenPaused, onNextGarden, onT
         <div>
           <div className="hero-top-row">
             <span className="eyebrow-pill" style={{ marginBottom: 0 }}>
-              Starlight 2.0 · Liquid Glass
+              Now on Linux too
             </span>
             <GardenBar
               gardenId={gardenId}
@@ -32,19 +33,19 @@ export function Hero({ onOpenDownload, gardenId, gardenPaused, onNextGarden, onT
 
         <div className="hero-foot">
           <p className="hero-lead">
-            A spatial desktop browser for Windows, reimagined in Liquid Glass. Your websites and
+            A spatial desktop browser for Windows and Linux, reimagined in Liquid Glass. Your websites and
             widgets live over real-time botanical gardens that dye the entire browser to match.
           </p>
 
           <div className="hero-actions">
             <button type="button" className="btn btn--primary" onClick={onOpenDownload}>
               <Download size={18} aria-hidden="true" />
-              Download v2.0.0
+              {detectPlatform() === 'linux' ? 'Get it for Linux' : 'Download for Windows'}
             </button>
             <a className="btn btn--quiet" href="/demo.html">
               Try the grid
             </a>
-            <p className="hero-req">Windows 10 22H2 &amp; Windows 11, 64-bit · 10.6 MB native Rust.</p>
+            <p className="hero-req">Windows 10 22H2 and 11, or Linux with GTK 4 and WebKitGTK 6.</p>
           </div>
         </div>
       </div>
