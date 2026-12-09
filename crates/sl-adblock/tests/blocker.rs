@@ -295,3 +295,16 @@ fn check_is_fast() {
     );
     eprintln!("10k checks: {elapsed:?} ({:?}/check)", elapsed / 10_000);
 }
+
+#[test]
+fn qwant_datadome_check_is_not_blocked() {
+    // Stand-ins for the EasyPrivacy rules that otherwise catch Qwant's DataDome check.
+    let b = Blocker::new(&[FilterList::fallback(), FilterList::new("privacy", "||datadome.co^$third-party
+||dd.qwant.com^
+")]);
+    let qwant = "https://www.qwant.com/?q=hola&t=web";
+    assert!(!b.check("https://dd.qwant.com/tags.js", qwant, RequestType::Script).block);
+    assert!(!b.check("https://api-js.datadome.co/js/", qwant, RequestType::Xhr).block);
+    // The exception is scoped to Qwant: other sites keep DataDome blocked.
+    assert!(b.check("https://api-js.datadome.co/js/", PAGE, RequestType::Xhr).block);
+}

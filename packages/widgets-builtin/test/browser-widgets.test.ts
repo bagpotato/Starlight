@@ -44,6 +44,7 @@ import { mount as mountMusica } from '../musica/src/main.js';
 import {
   HISTORY_STORAGE_KEY,
   buildSearchUrl,
+  normalizeEngine,
   pushRecentQuery,
   resolveSearchInput,
 } from '../buscador/src/logic.js';
@@ -200,6 +201,11 @@ describe('buscador logic', () => {
 
     expect(buildSearchUrl('hola mundo', 'duckduckgo')).toBe('https://duckduckgo.com/?q=hola%20mundo');
     expect(buildSearchUrl('starlight', 'kagi')).toBe('https://kagi.com/search?q=starlight');
+    expect(buildSearchUrl('hola mundo', 'qwant')).toBe('https://www.qwant.com/?q=hola%20mundo');
+    expect(buildSearchUrl('¿qué es rust?', 'perplexity')).toBe(`https://www.perplexity.ai/search?q=${encodeURIComponent('¿qué es rust?')}`);
+    expect(normalizeEngine('qwant')).toBe('qwant');
+    expect(normalizeEngine('perplexity')).toBe('perplexity');
+    expect(normalizeEngine('yahoo')).toBe('google');
     expect(resolveSearchInput('vitest mock', 'bing')).toEqual({
       kind: 'search',
       query: 'vitest mock',

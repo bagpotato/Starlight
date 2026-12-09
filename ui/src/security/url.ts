@@ -146,6 +146,8 @@ export const SEARCH_ENGINE_PRESETS: readonly SearchEnginePreset[] = [
   { id: 'duckduckgo', label: 'DuckDuckGo', template: 'https://duckduckgo.com/?q={searchTerms}' },
   { id: 'bing', label: 'Bing', template: 'https://www.bing.com/search?q={searchTerms}' },
   { id: 'kagi', label: 'Kagi', template: 'https://kagi.com/search?q={searchTerms}' },
+  { id: 'qwant', label: 'Qwant', template: 'https://www.qwant.com/?q={searchTerms}' },
+  { id: 'perplexity', label: 'Perplexity', template: 'https://www.perplexity.ai/search?q={searchTerms}' },
 ];
 
 /** Accepts legacy engine ids (`'duckduckgo'`) or templates; falls back to Google. */

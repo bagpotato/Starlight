@@ -54,6 +54,12 @@
 ||bluekai.com^
 ||demdex.net^
 !
+! --- Site compatibility exceptions ---
+! Qwant gates search behind DataDome: blocking its tag or its check endpoint
+! leaves no `datadome` cookie and every search answers HTTP 403.
+@@||dd.qwant.com^$domain=qwant.com
+@@||api-js.datadome.co^$domain=qwant.com
+!
 ! --- Generic URL patterns ---
 /adsbygoogle.js
 /pagead/js/*

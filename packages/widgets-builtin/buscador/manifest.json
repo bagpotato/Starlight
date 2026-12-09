@@ -1,7 +1,7 @@
 {
   "id": "starlight.builtin.buscador",
   "name": "Buscador",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "apiVersion": 1,
   "entry": "dist/index.js",
   "icon": "icon.svg",
@@ -14,7 +14,7 @@
       "engine": {
         "type": "string",
         "title": "Motor",
-        "enum": ["google", "duckduckgo", "bing", "kagi"],
+        "enum": ["google", "duckduckgo", "bing", "kagi", "qwant", "perplexity"],
         "default": "google"
       },
       "saveHistory": {

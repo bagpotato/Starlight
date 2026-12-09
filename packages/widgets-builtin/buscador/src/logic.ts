@@ -1,6 +1,6 @@
 import type { WidgetSize } from '@starlight/widget-sdk';
 
-export type SearchEngine = 'google' | 'duckduckgo' | 'bing' | 'kagi';
+export type SearchEngine = 'google' | 'duckduckgo' | 'bing' | 'kagi' | 'qwant' | 'perplexity';
 export type LayoutSize = 'compact' | 'medium' | 'large';
 
 export interface SearchEngineOption {
@@ -14,6 +14,8 @@ export const SEARCH_ENGINES: ReadonlyArray<SearchEngineOption> = [
   { id: 'duckduckgo', label: 'DuckDuckGo', baseUrl: 'https://duckduckgo.com/?q=' },
   { id: 'bing', label: 'Bing', baseUrl: 'https://www.bing.com/search?q=' },
   { id: 'kagi', label: 'Kagi', baseUrl: 'https://kagi.com/search?q=' },
+  { id: 'qwant', label: 'Qwant', baseUrl: 'https://www.qwant.com/?q=' },
+  { id: 'perplexity', label: 'Perplexity', baseUrl: 'https://www.perplexity.ai/search?q=' },
 ];
 
 export const HISTORY_STORAGE_KEY = 'buscador:history:v1';
@@ -54,7 +56,7 @@ export function getLayoutSize(size: Pick<WidgetSize, 'w' | 'h'>): LayoutSize {
 
 /** Validates an engine identifier with fallback to `'google'`. */
 export function normalizeEngine(raw: unknown): SearchEngine {
-  return raw === 'google' || raw === 'duckduckgo' || raw === 'bing' || raw === 'kagi' ? raw : 'google';
+  return SEARCH_ENGINES.find((e) => e.id === raw)?.id ?? 'google';
 }
 
 /** Builds the search URL for a query and search engine. */

@@ -7,6 +7,7 @@ import {
   safeImageSrc,
   sanitizeNavigationUrl,
   sanitizeSearchTemplate,
+  searchEngineLabel,
 } from '../security/url';
 
 describe('sanitizeNavigationUrl (S1)', () => {
@@ -101,6 +102,10 @@ describe('search engine templates', () => {
   it('falls back to the default engine for unsafe templates', () => {
     expect(buildSearchUrl('javascript:{searchTerms}', 'x')).toBe('https://www.google.com/search?q=x');
     expect(normalizeSearchEngine('bing')).toBe('https://www.bing.com/search?q={searchTerms}');
+    expect(normalizeSearchEngine('qwant')).toBe('https://www.qwant.com/?q={searchTerms}');
+    expect(normalizeSearchEngine('perplexity')).toBe('https://www.perplexity.ai/search?q={searchTerms}');
+    expect(searchEngineLabel('https://www.perplexity.ai/search?q={searchTerms}')).toBe('Perplexity');
+    expect(buildSearchUrl('https://www.qwant.com/?q={searchTerms}', 'hola mundo')).toBe('https://www.qwant.com/?q=hola%20mundo');
     expect(normalizeSearchEngine('data:{searchTerms}')).toBe(DEFAULT_SEARCH_TEMPLATE);
   });
 });
