@@ -43,6 +43,7 @@ Starlight replaces the traditional tab strip with a living bento grid where real
 | `ui/` | Base shell (`base.html`) and transparent overlay (`overlay.html`) in React 19 + Vite + strict TypeScript. |
 | `packages/` | `widget-sdk`, `create-starlight-widget` CLI, `widgets-examples`, and the 9 `widgets-builtin` packages. |
 | `installer/` | `build.ps1`, NSIS installer (`starlight.nsi`), MSIX manifest template, and dev public key. |
+| `mobile/android/` | Starlight for Android (Kotlin + Jetpack Compose + WebView): mobile bento grid, tab bar, widgets, private spaces and desktop-compatible backups. See its README. |
 | `brand/` | Visual identity, `.ico` icons, MSIX assets, and vector/3D renders. |
 
 The promotional website lives on its own branch: [`website`](https://github.com/bagpotato/Starlight/tree/website).

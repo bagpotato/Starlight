@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "exportedAt": 1796952610657,
+  "spaces": [
+    {
+      "id": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "name": "Personal",
+      "accent": "#2f66f5",
+      "order": 0
+    },
+    {
+      "id": "7398427c-9727-4911-a6c6-2c8616588e54",
+      "name": "Trabajo",
+      "accent": "#0e9f6e",
+      "order": 1
+    }
+  ],
+  "cards": [
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "widget",
+        "id": "357390a8-a68d-4e39-98df-83457b0a4385",
+        "widgetId": "clock-world",
+        "instanceSettings": {},
+        "pill": "Local"
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "widget",
+        "id": "6d1d0528-6725-49a6-8333-2e3d2e6b1e23",
+        "widgetId": "starlight.builtin.tiempo",
+        "instanceSettings": {
+          "city": "Madrid",
+          "latitude": 40.4168,
+          "longitude": -3.7038,
+          "units": "C"
+        },
+        "pill": "Madrid"
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "web",
+        "id": "05012281-8c4c-4eb8-a4a5-22572a41c64a",
+        "url": "https://es.wikipedia.org/",
+        "title": "Wikipedia",
+        "pill": "Saber"
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "widget",
+        "id": "e6974d7e-bd8a-48c0-91c7-829d47ddffab",
+        "widgetId": "tasks-checklist",
+        "instanceSettings": {
+          "items": [
+            {
+              "done": true,
+              "id": "t1",
+              "text": "Probar el grid bento"
+            },
+            {
+              "done": false,
+              "id": "t2",
+              "text": "Desliza hacia abajo para actualizar"
+            },
+            {
+              "done": false,
+              "id": "t3",
+              "text": "Mantén pulsada una tarjeta"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "web",
+        "id": "189f62e8-eca4-4ef0-954b-9bb03bf2a582",
+        "url": "https://www.youtube.com/",
+        "title": "YouTube",
+        "pill": "Vídeo"
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "widget",
+        "id": "cd1a5799-7bb6-4e0d-a025-52987f8305c0",
+        "widgetId": "notes-pad",
+        "instanceSettings": {
+          "text": ""
+        },
+        "pill": "Borrador"
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "group",
+        "id": "ef838798-b8eb-4098-8dd6-122fe62a865f",
+        "title": "Lecturas",
+        "childLayout": [
+          {
+            "i": "d7747a10-9241-4e00-8296-c698043c2de0",
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 2
+          }
+        ]
+      }
+    },
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "card": {
+        "kind": "web",
+        "id": "d7747a10-9241-4e00-8296-c698043c2de0",
+        "url": "https://example.org/",
+        "title": "Ej"
+      }
+    },
+    {
+      "spaceId": "7398427c-9727-4911-a6c6-2c8616588e54",
+      "card": {
+        "kind": "web",
+        "id": "222cbbbe-027e-4472-ac3d-14dcd3d2829b",
+        "url": "https://github.com/bagpotato/Starlight",
+        "title": "GitHub · Starlight",
+        "pill": "Repo"
+      }
+    },
+    {
+      "spaceId": "7398427c-9727-4911-a6c6-2c8616588e54",
+      "card": {
+        "kind": "widget",
+        "id": "bf7e952e-d1a7-4e30-bbfb-2b6d79625d13",
+        "widgetId": "dev.starlight.rss",
+        "instanceSettings": {
+          "feed": "https://hnrss.org/frontpage",
+          "maxItems": 10
+        },
+        "pill": "RSS"
+      }
+    }
+  ],
+  "layouts": [
+    {
+      "spaceId": "c45ab641-64d2-47d3-9635-4c5446f22724",
+      "breakpoint": "sm",
+      "items": [
+        {
+          "i": "357390a8-a68d-4e39-98df-83457b0a4385",
+          "x": 0,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "i": "6d1d0528-6725-49a6-8333-2e3d2e6b1e23",
+          "x": 2,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "i": "05012281-8c4c-4eb8-a4a5-22572a41c64a",
+          "x": 0,
+          "y": 2,
+          "w": 4,
+          "h": 2
+        },
+        {
+          "i": "e6974d7e-bd8a-48c0-91c7-829d47ddffab",
+          "x": 0,
+          "y": 4,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "i": "189f62e8-eca4-4ef0-954b-9bb03bf2a582",
+          "x": 0,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "i": "cd1a5799-7bb6-4e0d-a025-52987f8305c0",
+          "x": 2,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "i": "ef838798-b8eb-4098-8dd6-122fe62a865f",
+          "x": 0,
+          "y": 10,
+          "w": 4,
+          "h": 4
+        }
+      ]
+    },
+    {
+      "spaceId": "7398427c-9727-4911-a6c6-2c8616588e54",
+      "breakpoint": "sm",
+      "items": [
+        {
+          "i": "222cbbbe-027e-4472-ac3d-14dcd3d2829b",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "i": "bf7e952e-d1a7-4e30-bbfb-2b6d79625d13",
+          "x": 0,
+          "y": 4,
+          "w": 4,
+          "h": 4
+        }
+      ]
+    }
+  ],
+  "widgetSettings": {},
+  "settings": {
+    "theme": "system",
+    "accent": "#2F66F5",
+    "density": "comfortable",
+    "radius": 18,
+    "shadow": 0.5,
+    "reduceMotion": false,
+    "maxLiveTiles": 16,
+    "searchEngine": "https://www.google.com/search?q={searchTerms}",
+    "newCardPlacement": "afterFocused",
+    "userCss": ""
+  }
+}
